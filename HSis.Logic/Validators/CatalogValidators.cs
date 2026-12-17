@@ -4,7 +4,7 @@ using HSis.Contracts.DTOs;
 
 namespace HSis.Logic.Validators
 {
-    public class UsuarioValidator : AbstractValidator<UsuarioDto>
+    public sealed class UsuarioValidator : AbstractValidator<UsuarioDto>
     {
         public UsuarioValidator()
         {
@@ -22,7 +22,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class MaterialValidator : AbstractValidator<Material>
+    public sealed class MaterialValidator : AbstractValidator<Material>
     {
         public MaterialValidator()
         {
@@ -36,7 +36,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class DepartamentoValidator : AbstractValidator<Departamento>
+    public sealed class DepartamentoValidator : AbstractValidator<Departamento>
     {
         public DepartamentoValidator()
         {
@@ -48,7 +48,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class EmpresaValidator : AbstractValidator<Empresa>
+    public sealed class EmpresaValidator : AbstractValidator<Empresa>
     {
         public EmpresaValidator()
         {
@@ -69,7 +69,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class SucursalValidator : AbstractValidator<Sucursal>
+    public sealed class SucursalValidator : AbstractValidator<Sucursal>
     {
         public SucursalValidator()
         {
@@ -93,7 +93,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class PuestoValidator : AbstractValidator<Puesto>
+    public sealed class PuestoValidator : AbstractValidator<Puesto>
     {
         public PuestoValidator()
         {
@@ -105,7 +105,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class RolUsuarioValidator : AbstractValidator<RolUsuario>
+    public sealed class RolUsuarioValidator : AbstractValidator<RolUsuario>
     {
         public RolUsuarioValidator()
         {
@@ -115,7 +115,7 @@ namespace HSis.Logic.Validators
         }
     }
 
-    public class MovimientoMaterialValidator : AbstractValidator<MovimientoMaterial>
+    public sealed class MovimientoMaterialValidator : AbstractValidator<MovimientoMaterial>
     {
         public MovimientoMaterialValidator()
         {

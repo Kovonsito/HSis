@@ -1,29 +1,42 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+#nullable enable
 using HSis.Contracts.DTOs;
 
 namespace HSis.Contracts.Services;
 
 public interface ILocalDataStore
 {
-    Task InicializarAsync();
+    Task InicializarAsync(CancellationToken cancellationToken = default);
 
     // Outbox
-    Task<Guid> EncolarOperacionAsync(string tipo, string ruta, string metodo, string payloadJson, string? tempId = null);
-    Task<List<OperacionOutboxDto>> ObtenerOperacionesPendientesAsync();
-    Task MarcarOperacionSincronizadaAsync(Guid idOperacion, int? idReal = null);
-    Task MarcarOperacionFallidaAsync(Guid idOperacion, string error);
-    Task<int> ObtenerConteoPendientesAsync();
+    Task<Guid> EncolarOperacionAsync(
+        string tipo,
+        string ruta,
+        string metodo,
+        string payloadJson,
+        string? tempId = null,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OperacionOutboxDto>> ObtenerOperacionesPendientesAsync(CancellationToken cancellationToken = default);
+    Task MarcarOperacionSincronizadaAsync(Guid idOperacion, int? idReal = null, CancellationToken cancellationToken = default);
+    Task MarcarOperacionFallidaAsync(Guid idOperacion, string error, CancellationToken cancellationToken = default);
+    Task<int> ObtenerConteoPendientesAsync(CancellationToken cancellationToken = default);
 
     // Cache Tickets
-    Task GuardarTicketsCacheAsync(IEnumerable<TicketDto> tickets);
-    Task GuardarTicketIndividualCacheAsync(TicketDto ticket, bool esOffline = false);
-    Task<List<TicketDto>> ObtenerTicketsCacheAsync(int? idUsuario = null, int? idTecnico = null, string? estatus = null);
-    Task<TicketDto?> ObtenerTicketCachePorIdAsync(int idTicket);
-    Task ActualizarEstatusTicketCacheAsync(int idTicket, string nuevoEstatus);
+    Task GuardarTicketsCacheAsync(IReadOnlyCollection<TicketDto> tickets, CancellationToken cancellationToken = default);
+    Task GuardarTicketIndividualCacheAsync(TicketDto ticket, bool esOffline = false, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TicketDto>> ObtenerTicketsCacheAsync(
+        int? idUsuario = null,
+        int? idTecnico = null,
+        string? estatus = null,
+        CancellationToken cancellationToken = default);
+    Task<TicketDto?> ObtenerTicketCachePorIdAsync(int idTicket, CancellationToken cancellationToken = default);
+    Task ActualizarEstatusTicketCacheAsync(int idTicket, string nuevoEstatus, CancellationToken cancellationToken = default);
 
     // Cache Catálogos
-    Task GuardarCatalogoCacheAsync(string tipoCatalogo, IEnumerable<CatalogoItemDto> items);
-    Task<List<CatalogoItemDto>> ObtenerCatalogoCacheAsync(string tipoCatalogo);
+    Task GuardarCatalogoCacheAsync(
+        string tipoCatalogo,
+        IReadOnlyCollection<CatalogoItemDto> items,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CatalogoItemDto>> ObtenerCatalogoCacheAsync(
+        string tipoCatalogo,
+        CancellationToken cancellationToken = default);
 }

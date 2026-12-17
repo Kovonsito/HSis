@@ -71,10 +71,12 @@ namespace HSis.UI.Helpers
                 }
             }
 
+            var exito = false;
             try
             {
                 AlternarEstado(true);
                 await accionAsync();
+                exito = true;
             }
             catch (Exception ex)
             {
@@ -111,7 +113,7 @@ namespace HSis.UI.Helpers
                 }
             }
 
-            return true;
+            return exito;
         }
     }
 }

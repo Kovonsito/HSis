@@ -24,6 +24,7 @@ namespace HSis.Tests.Services
         {
             var mockFactory = new Mock<IDbContextFactory<HSisDbContext>>();
             mockFactory.Setup(f => f.CreateDbContext()).Returns(() => new HSisDbContext(options));
+            mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new HSisDbContext(options));
             return mockFactory.Object;
         }
 

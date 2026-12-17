@@ -1,3 +1,4 @@
+#nullable enable
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
 using HSis.Server.Configurations;
@@ -5,38 +6,40 @@ using HSis.Server.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HSis.Server.Controllers
+namespace HSis.Server.Controllers;
+
+[ApiController]
+[Authorize(Policy = PoliticasAutorizacion.PersonalAtencion)]
+[Route("api/[controller]")]
+public sealed class MaterialesController(IMaterialService materialService) : ControllerBase
 {
-    [ApiController]
-    [Authorize(Policy = PoliticasAutorizacion.PersonalAtencion)]
-    [Route("api/[controller]")]
-    public class MaterialesController(IMaterialService materialService) : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<MaterialDto>>> ObtenerTodos(CancellationToken cancellationToken)
+        => Ok(RedaccionCostos.Para(User, await materialService.ObtenerMaterialesAsync(cancellationToken)));
+
+    [HttpGet("{idMaterial}/kardex")]
+    public async Task<ActionResult<IReadOnlyList<KardexMovimientoDto>>> ObtenerKardex(
+        int idMaterial,
+        CancellationToken cancellationToken)
+        => Ok(RedaccionCostos.Para(User, await materialService.ObtenerKardexPorMaterialAsync(idMaterial, cancellationToken)));
+
+    [Authorize(Policy = PoliticasAutorizacion.Administrador)]
+    [HttpPut("{idMaterial}/costo")]
+    public async Task<IActionResult> ActualizarCosto(
+        int idMaterial,
+        [FromBody] decimal nuevoCosto,
+        CancellationToken cancellationToken)
     {
-        [HttpGet]
-        public async Task<ActionResult<List<MaterialDto>>> ObtenerTodos()
-        {
-            return Ok(RedaccionCostos.Para(User, await materialService.ObtenerMaterialesAsync()));
-        }
+        await materialService.ActualizarCostoMaterialAsync(idMaterial, nuevoCosto, cancellationToken);
+        return NoContent();
+    }
 
-        [HttpGet("{idMaterial}/kardex")]
-        public async Task<ActionResult<List<KardexMovimientoDto>>> ObtenerKardex(int idMaterial)
-        {
-            return Ok(RedaccionCostos.Para(User, await materialService.ObtenerKardexPorMaterialAsync(idMaterial)));
-        }
-
-        [Authorize(Policy = PoliticasAutorizacion.Administrador)]
-        [HttpPut("{idMaterial}/costo")]
-        public async Task<IActionResult> ActualizarCosto(int idMaterial, [FromBody] decimal nuevoCosto)
-        {
-            await materialService.ActualizarCostoMaterialAsync(idMaterial, nuevoCosto);
-            return NoContent();
-        }
-
-        [HttpPost("movimientos")]
-        public async Task<IActionResult> RegistrarMovimiento([FromBody] KardexMovimientoDto movimiento)
-        {
-            await materialService.RegistrarMovimientoAsync(movimiento);
-            return Ok();
-        }
+    [HttpPost("movimientos")]
+    public async Task<IActionResult> RegistrarMovimiento(
+        [FromBody] KardexMovimientoDto movimiento,
+        CancellationToken cancellationToken)
+    {
+        await materialService.RegistrarMovimientoAsync(movimiento, cancellationToken);
+        return Ok();
     }
 }

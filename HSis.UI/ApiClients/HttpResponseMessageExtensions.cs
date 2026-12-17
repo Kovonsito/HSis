@@ -13,15 +13,15 @@ namespace HSis.UI.ApiClients
             string requestUri,
             CancellationToken cancellationToken = default)
         {
-            using var response = await httpClient.GetAsync(requestUri, cancellationToken);
-            return await response.ReadFromJsonWithDetailsAsync<T>(cancellationToken);
+            using var response = await httpClient.GetAsync(requestUri, cancellationToken).ConfigureAwait(false);
+            return await response.ReadFromJsonWithDetailsAsync<T>(cancellationToken).ConfigureAwait(false);
         }
 
         public static async Task<T?> ReadFromJsonWithDetailsAsync<T>(
             this HttpResponseMessage response,
             CancellationToken cancellationToken = default)
         {
-            await response.EnsureSuccessStatusCodeWithDetailsAsync();
+            await response.EnsureSuccessStatusCodeWithDetailsAsync(cancellationToken).ConfigureAwait(false);
 
             if (response.StatusCode == HttpStatusCode.NoContent
                 || response.Content.Headers.ContentLength == 0)
@@ -29,7 +29,7 @@ namespace HSis.UI.ApiClients
                 return default;
             }
 
-            return await response.Content.ReadFromJsonAsync<T>(cancellationToken: cancellationToken);
+            return await response.Content.ReadFromJsonAsync<T>(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         public static async Task<T> ReadRequiredJsonWithDetailsAsync<T>(
@@ -37,15 +37,17 @@ namespace HSis.UI.ApiClients
             string resourceName,
             CancellationToken cancellationToken = default)
         {
-            var result = await response.ReadFromJsonWithDetailsAsync<T>(cancellationToken);
+            var result = await response.ReadFromJsonWithDetailsAsync<T>(cancellationToken).ConfigureAwait(false);
             return result ?? throw new HttpRequestException($"La API no devolvió el {resourceName} esperado.");
         }
 
-        public static async Task EnsureSuccessStatusCodeWithDetailsAsync(this HttpResponseMessage response)
+        public static async Task EnsureSuccessStatusCodeWithDetailsAsync(
+            this HttpResponseMessage response,
+            CancellationToken cancellationToken = default)
         {
             if (response.IsSuccessStatusCode) return;
 
-            string rawContent = await response.Content.ReadAsStringAsync();
+            string rawContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             var problem = LeerProblemDetails(rawContent);
             string userMessage = ObtenerMensajeUsuario(response.StatusCode, problem);
             var exception = new ApiException(

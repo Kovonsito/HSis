@@ -1,3 +1,4 @@
+#nullable enable
 using System.Security.Claims;
 using HSis.Contracts.DTOs;
 
@@ -6,8 +7,11 @@ namespace HSis.Server.Security;
 // El costo es informacion de administracion: al resto de roles se les entrega en cero para no exponerlo por la API.
 public static class RedaccionCostos
 {
-    public static List<MaterialDto> Para(ClaimsPrincipal usuario, List<MaterialDto> materiales)
+    public static IReadOnlyList<MaterialDto> Para(ClaimsPrincipal usuario, IReadOnlyList<MaterialDto> materiales)
     {
+        ArgumentNullException.ThrowIfNull(usuario);
+        ArgumentNullException.ThrowIfNull(materiales);
+
         if (usuario.EsAdministrador())
         {
             return materiales;
@@ -22,8 +26,11 @@ public static class RedaccionCostos
         })];
     }
 
-    public static List<KardexMovimientoDto> Para(ClaimsPrincipal usuario, List<KardexMovimientoDto> movimientos)
+    public static IReadOnlyList<KardexMovimientoDto> Para(ClaimsPrincipal usuario, IReadOnlyList<KardexMovimientoDto> movimientos)
     {
+        ArgumentNullException.ThrowIfNull(usuario);
+        ArgumentNullException.ThrowIfNull(movimientos);
+
         if (usuario.EsAdministrador())
         {
             return movimientos;

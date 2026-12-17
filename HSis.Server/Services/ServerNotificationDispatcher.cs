@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace HSis.Server.Services
 {
-    public class ServerNotificationDispatcher(
+    public sealed class ServerNotificationDispatcher(
         IHubContext<NotificationHub, INotificationClient> hubContext) : IServerNotificationDispatcher
     {
         public async Task NotifyTicketCreatedAsync(int ticketId, string ticketFolio, string titulo)

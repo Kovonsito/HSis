@@ -8,12 +8,13 @@ using Xunit;
 
 namespace HSis.Tests.Services
 {
-    public class TicketDetalleServiceTests
+    public sealed class TicketDetalleServiceTests
     {
         private static IDbContextFactory<HSisDbContext> CreateFactory(DbContextOptions<HSisDbContext> options)
         {
             var mockFactory = new Mock<IDbContextFactory<HSisDbContext>>();
             mockFactory.Setup(f => f.CreateDbContext()).Returns(() => new HSisDbContext(options));
+            mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new HSisDbContext(options));
             return mockFactory.Object;
         }
 

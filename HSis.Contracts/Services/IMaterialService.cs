@@ -1,15 +1,15 @@
+#nullable enable
 using HSis.Contracts.DTOs;
 
-namespace HSis.Contracts.Services
+namespace HSis.Contracts.Services;
+
+public interface IMaterialService
 {
-    public interface IMaterialService
-    {
-        Task<List<MaterialDto>> ObtenerMaterialesAsync();
-        Task<MaterialDto> CrearMaterialAsync(MaterialCatalogoRequestDto request);
-        Task<MaterialDto?> ActualizarMaterialAsync(int idMaterial, MaterialCatalogoRequestDto request);
-        Task<bool> EliminarMaterialAsync(int idMaterial);
-        Task ActualizarCostoMaterialAsync(int idMaterial, decimal nuevoCosto);
-        Task<List<KardexMovimientoDto>> ObtenerKardexPorMaterialAsync(int idMaterial);
-        Task RegistrarMovimientoAsync(KardexMovimientoDto movimiento);
-    }
+    Task<IReadOnlyList<MaterialDto>> ObtenerMaterialesAsync(CancellationToken cancellationToken = default);
+    Task<MaterialDto> CrearMaterialAsync(MaterialCatalogoRequestDto request, CancellationToken cancellationToken = default);
+    Task<MaterialDto?> ActualizarMaterialAsync(int idMaterial, MaterialCatalogoRequestDto request, CancellationToken cancellationToken = default);
+    Task<bool> EliminarMaterialAsync(int idMaterial, CancellationToken cancellationToken = default);
+    Task ActualizarCostoMaterialAsync(int idMaterial, decimal nuevoCosto, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<KardexMovimientoDto>> ObtenerKardexPorMaterialAsync(int idMaterial, CancellationToken cancellationToken = default);
+    Task RegistrarMovimientoAsync(KardexMovimientoDto movimiento, CancellationToken cancellationToken = default);
 }

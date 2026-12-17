@@ -7,7 +7,7 @@ using QuestPDF.Infrastructure;
 
 namespace HSis.Logic.Services
 {
-    public class ReportExportService : IReportExportService
+    public sealed class ReportExportService : IReportExportService
     {
         static ReportExportService()
         {
@@ -15,15 +15,45 @@ namespace HSis.Logic.Services
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
-        public Task<byte[]> GenerarExcelAsync(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
-            => Task.FromResult(GenerarExcel(kpis, tickets, inicio, fin));
+        public Task<byte[]> GenerarExcelAsync(
+            ReporteKpisDto kpis,
+            IReadOnlyList<TicketDto> tickets,
+            DateTime inicio,
+            DateTime fin,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(kpis);
+            ArgumentNullException.ThrowIfNull(tickets);
+            cancellationToken.ThrowIfCancellationRequested();
 
-        public Task<byte[]> GenerarPdfAsync(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
-            => Task.FromResult(GenerarPdf(kpis, tickets, inicio, fin));
+            return Task.FromResult(GenerarExcel(kpis, tickets, inicio, fin, cancellationToken));
+        }
+
+        public Task<byte[]> GenerarPdfAsync(
+            ReporteKpisDto kpis,
+            IReadOnlyList<TicketDto> tickets,
+            DateTime inicio,
+            DateTime fin,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(kpis);
+            ArgumentNullException.ThrowIfNull(tickets);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return Task.FromResult(GenerarPdf(kpis, tickets, inicio, fin, cancellationToken));
+        }
 
         // Generar archivo Excel con ClosedXML
-        public byte[] GenerarExcel(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
+        public byte[] GenerarExcel(
+            ReporteKpisDto kpis,
+            IReadOnlyList<TicketDto> tickets,
+            DateTime inicio,
+            DateTime fin,
+            CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(kpis);
+            ArgumentNullException.ThrowIfNull(tickets);
+            cancellationToken.ThrowIfCancellationRequested();
             using var workbook = new XLWorkbook();
 
             // 1. Pestaña de Resumen y KPIs
@@ -157,6 +187,7 @@ namespace HSis.Logic.Services
             var tRowIdx = 2;
             foreach (var t in tickets)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 wsTickets.Cell(tRowIdx, 1).Value = t.IdTicket;
                 wsTickets.Cell(tRowIdx, 2).Value = t.NombreUsuario;
                 wsTickets.Cell(tRowIdx, 3).Value = t.DepartamentoUsuario;
@@ -222,8 +253,16 @@ namespace HSis.Logic.Services
         }
 
         // Generar archivo PDF con QuestPDF
-        public byte[] GenerarPdf(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
+        public byte[] GenerarPdf(
+            ReporteKpisDto kpis,
+            IReadOnlyList<TicketDto> tickets,
+            DateTime inicio,
+            DateTime fin,
+            CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(kpis);
+            ArgumentNullException.ThrowIfNull(tickets);
+            cancellationToken.ThrowIfCancellationRequested();
             var document = Document.Create(container =>
             {
                 container.Page(page =>

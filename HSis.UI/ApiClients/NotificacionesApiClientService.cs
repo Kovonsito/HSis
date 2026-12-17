@@ -1,5 +1,5 @@
+#nullable enable
 using System.Net.Http;
-using System.Net.Http.Json;
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
 
@@ -11,7 +11,7 @@ public sealed class NotificacionesApiClientService(HttpClient httpClient) : INot
         CancellationToken cancellationToken = default)
         => await httpClient.GetFromJsonWithDetailsAsync<NotificacionesResumenDto>(
             "api/Notificaciones",
-            cancellationToken)
+            cancellationToken).ConfigureAwait(false)
         ?? new NotificacionesResumenDto([], 0);
 
     public async Task<IReadOnlyList<NotificacionDto>> ObtenerNuevasAsync(
@@ -19,7 +19,7 @@ public sealed class NotificacionesApiClientService(HttpClient httpClient) : INot
         CancellationToken cancellationToken = default)
         => await httpClient.GetFromJsonWithDetailsAsync<List<NotificacionDto>>(
             $"api/Notificaciones/nuevas?desdeId={desdeId}",
-            cancellationToken)
+            cancellationToken).ConfigureAwait(false)
         ?? [];
 
     public async Task MarcarComoLeidaAsync(
@@ -29,8 +29,8 @@ public sealed class NotificacionesApiClientService(HttpClient httpClient) : INot
         using var response = await httpClient.PutAsync(
             $"api/Notificaciones/{idNotificacion}/leida",
             content: null,
-            cancellationToken);
-        await response.EnsureSuccessStatusCodeWithDetailsAsync();
+            cancellationToken).ConfigureAwait(false);
+        await response.EnsureSuccessStatusCodeWithDetailsAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> MarcarTodasComoLeidasAsync(
@@ -39,10 +39,10 @@ public sealed class NotificacionesApiClientService(HttpClient httpClient) : INot
         using var response = await httpClient.PutAsync(
             "api/Notificaciones/leidas",
             content: null,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
         return await response.ReadRequiredJsonWithDetailsAsync<int>(
             "cantidad de notificaciones actualizadas",
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task LimpiarTodasAsync(
@@ -50,7 +50,7 @@ public sealed class NotificacionesApiClientService(HttpClient httpClient) : INot
     {
         using var response = await httpClient.DeleteAsync(
             "api/Notificaciones",
-            cancellationToken);
-        await response.EnsureSuccessStatusCodeWithDetailsAsync();
+            cancellationToken).ConfigureAwait(false);
+        await response.EnsureSuccessStatusCodeWithDetailsAsync(cancellationToken).ConfigureAwait(false);
     }
 }

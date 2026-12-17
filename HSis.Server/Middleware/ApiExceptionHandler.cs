@@ -189,12 +189,22 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
     }
 
     private static int GetDomainStatusCode(DomainException exception)
-        => exception.Code switch
+        => exception switch
         {
-            ApiErrorCodes.TicketNotFound => StatusCodes.Status404NotFound,
-            ApiErrorCodes.TicketRatingInvalid => StatusCodes.Status400BadRequest,
-            ApiErrorCodes.TicketNotClosed => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest
+            NotFoundDomainException => StatusCodes.Status404NotFound,
+            ConflictDomainException => StatusCodes.Status409Conflict,
+            ForbiddenDomainException => StatusCodes.Status403Forbidden,
+            BusinessRuleDomainException => StatusCodes.Status400BadRequest,
+            _ => exception.Code switch
+            {
+                ApiErrorCodes.ResourceNotFound or ApiErrorCodes.TicketNotFound => StatusCodes.Status404NotFound,
+                ApiErrorCodes.Conflict or ApiErrorCodes.TicketNotClosed => StatusCodes.Status409Conflict,
+                ApiErrorCodes.Forbidden => StatusCodes.Status403Forbidden,
+                ApiErrorCodes.Unauthorized => StatusCodes.Status401Unauthorized,
+                ApiErrorCodes.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
+                ApiErrorCodes.TicketRatingInvalid or ApiErrorCodes.Validation or ApiErrorCodes.BadRequest => StatusCodes.Status400BadRequest,
+                _ => StatusCodes.Status400BadRequest
+            }
         };
 
     private static string GetDomainTitle(int statusCode)

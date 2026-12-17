@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSis.Desktop.Infrastructure.Offline;
 
-public class HSisLocalDbContext : DbContext
+public sealed class HSisLocalDbContext : DbContext
 {
     public DbSet<OperacionOutboxLocal> OperacionesOutbox => Set<OperacionOutboxLocal>();
     public DbSet<TicketCacheLocal> TicketsCache => Set<TicketCacheLocal>();

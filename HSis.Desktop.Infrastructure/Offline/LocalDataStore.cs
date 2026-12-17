@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSis.Desktop.Infrastructure.Offline;
 
-public class LocalDataStore : ILocalDataStore
+public sealed class LocalDataStore : ILocalDataStore
 {
     private readonly string? _dbPath;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -28,12 +28,12 @@ public class LocalDataStore : ILocalDataStore
     {
         if (_initialized) return;
 
-        await _lock.WaitAsync();
+        await _lock.WaitAsync().ConfigureAwait(false);
         try
         {
             if (_initialized) return;
             await using var db = CreateContext();
-            await db.Database.EnsureCreatedAsync();
+            await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
             _initialized = true;
         }
         finally
@@ -44,7 +44,7 @@ public class LocalDataStore : ILocalDataStore
 
     public async Task<Guid> EncolarOperacionAsync(string tipo, string ruta, string metodo, string payloadJson, string? tempId = null)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
         var operacion = new OperacionOutboxLocal
@@ -61,20 +61,20 @@ public class LocalDataStore : ILocalDataStore
         };
 
         db.OperacionesOutbox.Add(operacion);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync().ConfigureAwait(false);
         return operacion.IdOperacion;
     }
 
     public async Task<List<OperacionOutboxDto>> ObtenerOperacionesPendientesAsync()
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
         var items = await db.OperacionesOutbox
             .AsNoTracking()
             .Where(o => o.Estado == EstadoOperacionOutbox.Pendiente)
             .OrderBy(o => o.FechaCreacion)
-            .ToListAsync();
+            .ToListAsync().ConfigureAwait(false);
 
         return items.Select(o => new OperacionOutboxDto
         {
@@ -94,24 +94,24 @@ public class LocalDataStore : ILocalDataStore
 
     public async Task MarcarOperacionSincronizadaAsync(Guid idOperacion, int? idReal = null)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
-        var item = await db.OperacionesOutbox.FindAsync(idOperacion);
+        var item = await db.OperacionesOutbox.FindAsync(idOperacion).ConfigureAwait(false);
         if (item != null)
         {
             item.Estado = EstadoOperacionOutbox.Sincronizado;
             if (idReal.HasValue) item.EntidadIdReal = idReal;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync().ConfigureAwait(false);
         }
     }
 
     public async Task MarcarOperacionFallidaAsync(Guid idOperacion, string error)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
-        var item = await db.OperacionesOutbox.FindAsync(idOperacion);
+        var item = await db.OperacionesOutbox.FindAsync(idOperacion).ConfigureAwait(false);
         if (item != null)
         {
             item.Intentos++;
@@ -120,27 +120,28 @@ public class LocalDataStore : ILocalDataStore
             {
                 item.Estado = EstadoOperacionOutbox.Fallido;
             }
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync().ConfigureAwait(false);
         }
     }
 
     public async Task<int> ObtenerConteoPendientesAsync()
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
         return await db.OperacionesOutbox
-            .CountAsync(o => o.Estado == EstadoOperacionOutbox.Pendiente);
+            .CountAsync(o => o.Estado == EstadoOperacionOutbox.Pendiente)
+            .ConfigureAwait(false);
     }
 
     public async Task GuardarTicketsCacheAsync(IEnumerable<TicketDto> tickets)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
         foreach (var t in tickets)
         {
-            var existente = await db.TicketsCache.FindAsync(t.IdTicket);
+            var existente = await db.TicketsCache.FindAsync(t.IdTicket).ConfigureAwait(false);
             if (existente == null)
             {
                 var nuevo = new TicketCacheLocal();
@@ -153,15 +154,15 @@ public class LocalDataStore : ILocalDataStore
             }
         }
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync().ConfigureAwait(false);
     }
 
     public async Task GuardarTicketIndividualCacheAsync(TicketDto ticket, bool esOffline = false)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
-        var existente = await db.TicketsCache.FindAsync(ticket.IdTicket);
+        var existente = await db.TicketsCache.FindAsync(ticket.IdTicket).ConfigureAwait(false);
         if (existente == null)
         {
             var nuevo = new TicketCacheLocal();
@@ -173,12 +174,12 @@ public class LocalDataStore : ILocalDataStore
             MapearDtoEnCache(ticket, existente, esOffline);
         }
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync().ConfigureAwait(false);
     }
 
     public async Task<List<TicketDto>> ObtenerTicketsCacheAsync(int? idUsuario = null, int? idTecnico = null, string? estatus = null)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
         var query = db.TicketsCache.AsNoTracking().AsQueryable();
@@ -198,39 +199,39 @@ public class LocalDataStore : ILocalDataStore
             query = query.Where(t => t.Estatus == estatus);
         }
 
-        var items = await query.OrderByDescending(t => t.FechaAlta).ToListAsync();
+        var items = await query.OrderByDescending(t => t.FechaAlta).ToListAsync().ConfigureAwait(false);
         return items.Select(MapearCacheEnDto).ToList();
     }
 
     public async Task<TicketDto?> ObtenerTicketCachePorIdAsync(int idTicket)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
-        var t = await db.TicketsCache.AsNoTracking().FirstOrDefaultAsync(x => x.IdTicket == idTicket);
+        var t = await db.TicketsCache.AsNoTracking().FirstOrDefaultAsync(x => x.IdTicket == idTicket).ConfigureAwait(false);
         return t == null ? null : MapearCacheEnDto(t);
     }
 
     public async Task ActualizarEstatusTicketCacheAsync(int idTicket, string nuevoEstatus)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
-        var t = await db.TicketsCache.FindAsync(idTicket);
+        var t = await db.TicketsCache.FindAsync(idTicket).ConfigureAwait(false);
         if (t != null)
         {
             t.Estatus = nuevoEstatus;
             t.UltimaActualizacion = DateTime.UtcNow;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync().ConfigureAwait(false);
         }
     }
 
     public async Task GuardarCatalogoCacheAsync(string tipoCatalogo, IEnumerable<CatalogoItemDto> items)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
-        var anteriores = await db.CatalogosCache.Where(c => c.TipoCatalogo == tipoCatalogo).ToListAsync();
+        var anteriores = await db.CatalogosCache.Where(c => c.TipoCatalogo == tipoCatalogo).ToListAsync().ConfigureAwait(false);
         db.CatalogosCache.RemoveRange(anteriores);
 
         foreach (var item in items)
@@ -244,19 +245,19 @@ public class LocalDataStore : ILocalDataStore
             });
         }
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync().ConfigureAwait(false);
     }
 
     public async Task<List<CatalogoItemDto>> ObtenerCatalogoCacheAsync(string tipoCatalogo)
     {
-        await InicializarAsync();
+        await InicializarAsync().ConfigureAwait(false);
         await using var db = CreateContext();
 
         var items = await db.CatalogosCache
             .AsNoTracking()
             .Where(c => c.TipoCatalogo == tipoCatalogo)
             .OrderBy(c => c.Nombre)
-            .ToListAsync();
+            .ToListAsync().ConfigureAwait(false);
 
         return items.Select(c => new CatalogoItemDto
         {

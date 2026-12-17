@@ -1,15 +1,14 @@
+#nullable enable
 using HSis.Contracts.DTOs;
 
-namespace HSis.Contracts.Services
-{
-    public interface ITicketDetalleService
-    {
-        Task<List<TicketDetalleDto>> ObtenerDetallesTicketAsync(int idTicket);
-        Task<TicketDetalleDto?> ObtenerDetallePorIdAsync(int idTicket, int idMaterial);
-        Task AgregarMaterialATicketAsync(TicketDetalleDto detalleDto);
-        Task ActualizarDetalleTicketAsync(TicketDetalleDto detalleDto);
-        Task EliminarMaterialDeTicketAsync(int idTicket, int idMaterial);
-        Task<decimal> ObtenerCostoTotalMaterialesTicketAsync(int idTicket);
-    }
-}
+namespace HSis.Contracts.Services;
 
+public interface ITicketDetalleService
+{
+    Task<IReadOnlyList<TicketDetalleDto>> ObtenerDetallesTicketAsync(int idTicket, CancellationToken cancellationToken = default);
+    Task<TicketDetalleDto?> ObtenerDetallePorIdAsync(int idTicket, int idMaterial, CancellationToken cancellationToken = default);
+    Task AgregarMaterialATicketAsync(TicketDetalleDto detalleDto, CancellationToken cancellationToken = default);
+    Task ActualizarDetalleTicketAsync(TicketDetalleDto detalleDto, CancellationToken cancellationToken = default);
+    Task EliminarMaterialDeTicketAsync(int idTicket, int idMaterial, CancellationToken cancellationToken = default);
+    Task<decimal> ObtenerCostoTotalMaterialesTicketAsync(int idTicket, CancellationToken cancellationToken = default);
+}

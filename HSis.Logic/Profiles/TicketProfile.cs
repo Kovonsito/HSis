@@ -5,7 +5,7 @@ using Mapster;
 
 namespace HSis.Logic.Profiles
 {
-    public class TicketProfile : IRegister
+    public sealed class TicketProfile : IRegister
     {
         public void Register(TypeAdapterConfig config)
         {

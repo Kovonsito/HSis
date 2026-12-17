@@ -13,7 +13,7 @@ namespace HSis.Server.Services
         string GenerarToken(UsuarioDto usuario);
     }
 
-    public class JwtTokenService(IOptions<JwtSettings> jwtSettings) : IJwtTokenService
+    public sealed class JwtTokenService(IOptions<JwtSettings> jwtSettings) : IJwtTokenService
     {
         private readonly JwtSettings _jwtSettings = jwtSettings.Value;
 

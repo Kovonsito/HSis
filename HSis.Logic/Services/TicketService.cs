@@ -3,15 +3,15 @@ using HSis.Data.Models;
 using HSis.Contracts.Constants;
 using HSis.Contracts.DTOs;
 using HSis.Logic.Exceptions;
+using HSis.Logic.Helpers;
 using Mapster;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace HSis.Logic.Services
 {
-    public class TicketService(
+    public sealed class TicketService(
         IDbContextFactory<HSisDbContext> dbContextFactory,
         IMapper mapper,
         FluentValidation.IValidator<TicketCreateDto> createValidator,
@@ -37,33 +37,33 @@ namespace HSis.Logic.Services
 
         // Obtener todos los tickets - Async
 
-        public async Task<List<TicketDto>> ObtenerTicketsAsync()
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsAsync(CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Include(t => t.Usuario)
                 .Include(t => t.Tecnico)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Obtener un ticket por su id - Async
-        public async Task<TicketDto?> ObtenerTicketPorIdAsync(int id)
+        public async Task<TicketDto?> ObtenerTicketPorIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var ticket = await db.Tickets
                 .AsNoTracking()
                 .Include(t => t.Usuario)
                 .ThenInclude(u => u.Departamento)
                 .Include(t => t.Tecnico)
-                .FirstOrDefaultAsync(t => t.IdTicket == id);
+                .FirstOrDefaultAsync(t => t.IdTicket == id, cancellationToken).ConfigureAwait(false);
             return ticket is null ? null : mapper.Map<TicketDto>(ticket);
         }
 
         // Obtener tickets filtrados por SLA (urgentes/no urgentes) - Async
-        public async Task<List<TicketDto>> ObtenerTicketsPorSLAAsync(bool esUrgente)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsPorSLAAsync(bool esUrgente, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             DateTime fechaLimite = ObtenerLimiteSLA();
 
             var query = db.Tickets.AsNoTracking().ApplySlaFilter(esUrgente, fechaLimite);
@@ -71,41 +71,41 @@ namespace HSis.Logic.Services
             return mapper.Map<List<TicketDto>>(await query
                 .Include(t => t.Usuario)
                 .Include(t => t.Tecnico)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Obtener tickets por estatus - Async
-        public async Task<List<TicketDto>> ObtenerTicketsPorEstatusAsync(string estatus)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsPorEstatusAsync(string estatus, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.Estatus == estatus)
                 .Include(t => t.Usuario)
                 .Include(t => t.Tecnico)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Contar tickets por SLA - Async
-        public async Task<int> ObtenerCountTicketsPorSLAAsync(bool esUrgente)
+        public async Task<int> ObtenerCountTicketsPorSLAAsync(bool esUrgente, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             DateTime fechaLimite = ObtenerLimiteSLA();
 
-            return await db.Tickets.AsNoTracking().ApplySlaFilter(esUrgente, fechaLimite).CountAsync();
+            return await db.Tickets.AsNoTracking().ApplySlaFilter(esUrgente, fechaLimite).CountAsync(cancellationToken).ConfigureAwait(false);
         }
 
         // Contar tickets por estatus - Async
-        public async Task<int> ObtenerCountTicketsPorEstatusAsync(string estatus)
+        public async Task<int> ObtenerCountTicketsPorEstatusAsync(string estatus, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
-            return await db.Tickets.AsNoTracking().CountAsync(t => t.Estatus == estatus);
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            return await db.Tickets.AsNoTracking().CountAsync(t => t.Estatus == estatus, cancellationToken).ConfigureAwait(false);
         }
 
         // Obtener historial de cambios de un ticket - Async
-        public async Task<List<HistorialCambiosDto>> ObtenerHistorialPorTicketAsync(int idTicket)
+        public async Task<IReadOnlyList<HistorialCambiosDto>> ObtenerHistorialPorTicketAsync(int idTicket, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return await db.HistorialCambiosTickets
                 .AsNoTracking()
                 .Include(h => h.UsuarioCambio)
@@ -120,18 +120,18 @@ namespace HSis.Logic.Services
                     ValorAnterior = h.ValorAnterior ?? "-",
                     ValorNuevo = h.ValorNuevo ?? "-"
                 })
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
         }
 
         // Actualizar ticket
-        public async Task ActualizarTicketAsync(TicketUpdateDto ticketDto)
+        public async Task ActualizarTicketAsync(TicketUpdateDto ticketDto, CancellationToken cancellationToken = default)
         {
-            var validacionResult = await updateValidator.ValidateAsync(ticketDto);
+            var validacionResult = await updateValidator.ValidateAsync(ticketDto, cancellationToken).ConfigureAwait(false);
             if (!validacionResult.IsValid) throw new FluentValidation.ValidationException(validacionResult.Errors);
 
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-            var ticketTracked = await db.Tickets.FindAsync(ticketDto.IdTicket)
+            var ticketTracked = await db.Tickets.FindAsync([ticketDto.IdTicket], cancellationToken).ConfigureAwait(false)
                 ?? throw new TicketNotFoundException(ticketDto.IdTicket);
 
             var estadoAnterior = CrearEstadoNotificacion(ticketTracked);
@@ -155,7 +155,7 @@ namespace HSis.Logic.Services
             }
 
             IReadOnlyList<NotificacionTicketPendiente> notificacionesPendientes = [];
-            await EjecutarEnTransaccionAsync(db, async () =>
+            await DbTransactionHelper.EjecutarAsync(db, async () =>
             {
                 mapper.Map(ticketDto, ticketTracked);
 
@@ -163,7 +163,8 @@ namespace HSis.Logic.Services
                 {
                     notificacionesPendientes = await notificationTicketCoordinator.DetectarCambiosAsync(
                         estadoAnterior,
-                        ticketTracked);
+                        ticketTracked,
+                        cancellationToken).ConfigureAwait(false);
 
                     db.Notificaciones.AddRange(
                         notificacionesPendientes.SelectMany(notificacion =>
@@ -174,8 +175,8 @@ namespace HSis.Logic.Services
                                 notificacion.Mensaje))));
                 }
 
-                await db.SaveChangesAsync();
-            });
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }, logger, cancellationToken).ConfigureAwait(false);
 
             foreach (var notificacion in notificacionesPendientes)
             {
@@ -186,20 +187,20 @@ namespace HSis.Logic.Services
                         notificacion.Tipo,
                         notificacion.Mensaje),
                     notificacion.Tipo,
-                    notificacion.TicketId);
+                    notificacion.TicketId).ConfigureAwait(false);
             }
         }
 
         // Obtener tickets por usuario - Async
-        public async Task<List<TicketDto>> ObtenerTicketsPorUsuarioAsync(int idUsuario)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsPorUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdUsuario == idUsuario)
                 .Include(t => t.Tecnico)
                 .OrderByDescending(t => t.FechaAlta)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         private static Ticket CrearEstadoNotificacion(Ticket ticket)
@@ -214,48 +215,48 @@ namespace HSis.Logic.Services
             };
 
         // Obtener tickets asignados a un técnico (no cerrados) - Async
-        public async Task<List<TicketDto>> ObtenerTicketsAsignadosATecnicoAsync(int idTecnico)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsAsignadosATecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdTecnico == idTecnico && t.Estatus != ConstantesEstatus.CERRADO)
                 .Include(t => t.Usuario)
                 .OrderByDescending(t => t.FechaAlta)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Obtener tickets cerrados por un técnico - Async
-        public async Task<List<TicketDto>> ObtenerTicketsCerradosPorTecnicoAsync(int idTecnico)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsCerradosPorTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdTecnico == idTecnico && t.Estatus == ConstantesEstatus.CERRADO)
                 .Include(t => t.Usuario)
                 .OrderByDescending(t => t.FechaCierre)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Obtener tickets disponibles (abiertos sin técnico asignado) - Async
-        public async Task<List<TicketDto>> ObtenerTicketsDisponiblesAsync()
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsDisponiblesAsync(CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.Estatus == ConstantesEstatus.ABIERTO && t.IdTecnico == null)
                 .Include(t => t.Usuario)
                 .OrderByDescending(t => t.FechaAlta)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Crear un nuevo ticket - Async
-        public async Task<TicketDto> CrearTicketAsync(TicketCreateDto ticketDto)
+        public async Task<TicketDto> CrearTicketAsync(TicketCreateDto ticketDto, CancellationToken cancellationToken = default)
         {
-            var validacionResult = await createValidator.ValidateAsync(ticketDto);
+            var validacionResult = await createValidator.ValidateAsync(ticketDto, cancellationToken).ConfigureAwait(false);
             if (!validacionResult.IsValid) throw new FluentValidation.ValidationException(validacionResult.Errors);
 
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
             var nuevoTicket = mapper.Map<Ticket>(ticketDto);
             nuevoTicket.FechaAlta = DateTime.Now;
@@ -263,14 +264,14 @@ namespace HSis.Logic.Services
 
             IReadOnlyList<int> destinatarios = [];
             var recipientsService = notificationRecipients;
-            await EjecutarEnTransaccionAsync(db, async () =>
+            await DbTransactionHelper.EjecutarAsync(db, async () =>
             {
                 db.Tickets.Add(nuevoTicket);
-                await db.SaveChangesAsync();
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
                 destinatarios = recipientsService is null
                     ? []
-                    : await recipientsService.ObtenerDestinatariosNuevoTicketAsync();
+                    : await recipientsService.ObtenerDestinatariosNuevoTicketAsync(cancellationToken).ConfigureAwait(false);
 
                 if (destinatarios.Count > 0)
                 {
@@ -283,9 +284,9 @@ namespace HSis.Logic.Services
                         nuevoTicket.IdTicket,
                         ConstantesTiposNotificacion.NuevoTicket,
                         mensaje)));
-                    await db.SaveChangesAsync();
+                    await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 }
-            });
+            }, logger, cancellationToken).ConfigureAwait(false);
 
             await PublicarNotificacionSeguraAsync(
                 dispatcher => dispatcher.NotifyTicketCreatedAsync(
@@ -293,7 +294,7 @@ namespace HSis.Logic.Services
                     nuevoTicket.IdTicket.ToString(),
                     nuevoTicket.Descripcion ?? string.Empty),
                 "creación de ticket",
-                nuevoTicket.IdTicket);
+                nuevoTicket.IdTicket).ConfigureAwait(false);
 
             return mapper.Map<TicketDto>(nuevoTicket);
         }
@@ -303,34 +304,38 @@ namespace HSis.Logic.Services
             => ReglasEstatusTicket.ObtenerEstatusPermitidos(idRolUsuario, estatusActual);
 
         // Obtener tickets filtrados dinámicamente - Async
-        public async Task<List<TicketDto>> ObtenerTicketsFiltradosAsync(TicketFilterDto filtros)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsFiltradosAsync(TicketFilterDto filtros, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var query = db.Tickets
                 .AsNoTracking()
                 .Include(t => t.Usuario)
                 .Include(t => t.Tecnico)
                 .ApplyFilters(filtros);
 
-            return mapper.Map<List<TicketDto>>(await query.OrderByDescending(t => t.FechaAlta).ToListAsync());
+            return mapper.Map<List<TicketDto>>(await query.OrderByDescending(t => t.FechaAlta).ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Obtener tickets filtrados y paginados dinámicamente - Async
-        public async Task<PaginatedResultDto<TicketDto>> ObtenerTicketsFiltradosPaginadosAsync(TicketFilterDto filtros, int pageNumber, int pageSize)
+        public async Task<PaginatedResultDto<TicketDto>> ObtenerTicketsFiltradosPaginadosAsync(
+            TicketFilterDto filtros,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var baseQuery = db.Tickets
                 .AsNoTracking()
                 .ApplyFilters(filtros);
 
-            var totalCount = await baseQuery.CountAsync();
+            var totalCount = await baseQuery.CountAsync(cancellationToken).ConfigureAwait(false);
             var items = await baseQuery
                 .Include(t => t.Usuario)
                 .Include(t => t.Tecnico)
                 .OrderByDescending(t => t.FechaAlta)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             return new PaginatedResultDto<TicketDto>
             {
@@ -340,9 +345,9 @@ namespace HSis.Logic.Services
         }
 
         // Obtener DTO de KPIs y Analítica de Reportes - Async
-        public async Task<ReporteKpisDto> ObtenerReporteKpisAsync(DateTime inicio, DateTime fin)
+        public async Task<ReporteKpisDto> ObtenerReporteKpisAsync(DateTime inicio, DateTime fin, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
             // Forzamos fin a las 23:59:59 del día seleccionado para incluir todos sus registros
             var finDelDia = fin.Date.AddDays(1).AddTicks(-1);
@@ -354,7 +359,7 @@ namespace HSis.Logic.Services
                     .ThenInclude(u => u.Departamento)
                 .Include(t => t.Tecnico)
                 .Where(t => t.FechaAlta >= inicioDelDia && t.FechaAlta <= finDelDia)
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             var totalCreados = tickets.Count;
             var totalResueltos = tickets.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
@@ -452,13 +457,17 @@ namespace HSis.Logic.Services
         }
 
         // Registrar calificación del cliente para un ticket
-        public async Task<bool> RegistrarCalificacionAsync(int idTicket, int calificacion, string? comentario)
+        public async Task<bool> RegistrarCalificacionAsync(
+            int idTicket,
+            int calificacion,
+            string? comentario,
+            CancellationToken cancellationToken = default)
         {
             if (calificacion < 1 || calificacion > 5)
                 throw new TicketRatingInvalidException(calificacion);
 
-            using var db = dbContextFactory.CreateDbContext();
-            var ticket = await db.Tickets.FindAsync(idTicket)
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            var ticket = await db.Tickets.FindAsync([idTicket], cancellationToken).ConfigureAwait(false)
                 ?? throw new TicketNotFoundException(idTicket);
 
             if (ticket.Estatus != ConstantesEstatus.CERRADO)
@@ -470,21 +479,21 @@ namespace HSis.Logic.Services
 
             var destinatarios = notificationRecipients is null
                 ? []
-                : await notificationRecipients.ObtenerDestinatariosCalificacionAsync(ticket.IdTecnico);
+                : await notificationRecipients.ObtenerDestinatariosCalificacionAsync(ticket.IdTecnico, cancellationToken).ConfigureAwait(false);
             var mensaje = NotificacionFactory.CrearMensajeCalificacion(
                 ticket.IdTicket,
                 ticket.IdTicket.ToString(),
                 calificacion,
                 comentario);
-            await EjecutarEnTransaccionAsync(db, async () =>
+            await DbTransactionHelper.EjecutarAsync(db, async () =>
             {
                 db.Notificaciones.AddRange(destinatarios.Select(idUsuario => NotificacionFactory.Crear(
                     idUsuario,
                     ticket.IdTicket,
                     ConstantesTiposNotificacion.Calificacion,
                     mensaje)));
-                await db.SaveChangesAsync();
-            });
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }, logger, cancellationToken).ConfigureAwait(false);
 
             await PublicarNotificacionSeguraAsync(
                 dispatcher => dispatcher.NotifyTicketRatedAsync(
@@ -494,51 +503,8 @@ namespace HSis.Logic.Services
                     calificacion,
                     comentario ?? string.Empty),
                 "calificación de ticket",
-                ticket.IdTicket);
+                ticket.IdTicket).ConfigureAwait(false);
             return true;
-        }
-
-        private static async Task EjecutarEnTransaccionAsync(
-            HSisDbContext db,
-            Func<Task> operacion)
-        {
-            IDbContextTransaction? transaction = null;
-            if (db.Database.IsRelational())
-            {
-                transaction = await db.Database.BeginTransactionAsync();
-            }
-
-            try
-            {
-                await operacion();
-
-                if (transaction is not null)
-                {
-                    await transaction.CommitAsync();
-                }
-            }
-            catch
-            {
-                if (transaction is not null)
-                {
-                    try
-                    {
-                        await transaction.RollbackAsync();
-                    }
-                    catch
-                    {
-                    }
-                }
-
-                throw;
-            }
-            finally
-            {
-                if (transaction is not null)
-                {
-                    await transaction.DisposeAsync();
-                }
-            }
         }
 
         private async Task PublicarNotificacionSeguraAsync(
@@ -553,7 +519,7 @@ namespace HSis.Logic.Services
 
             try
             {
-                await publicar(notificationDispatcher);
+                await publicar(notificationDispatcher).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -566,35 +532,39 @@ namespace HSis.Logic.Services
         }
 
         // Obtener promedio de calificación de un técnico
-        public async Task<double> ObtenerPromedioCalificacionTecnicoAsync(int idTecnico)
+        public async Task<double> ObtenerPromedioCalificacionTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var calificaciones = await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdTecnico == idTecnico && t.Calificacion.HasValue)
                 .Select(t => t.Calificacion!.Value)
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             if (calificaciones.Count == 0) return 0.0;
             return calificaciones.Average();
         }
 
         // Obtener la lista de calificaciones y comentarios recibidos por un técnico
-        public async Task<List<TicketDto>> ObtenerFeedbackTecnicoAsync(int idTecnico)
+        public async Task<IReadOnlyList<TicketDto>> ObtenerFeedbackTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             return mapper.Map<List<TicketDto>>(await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdTecnico == idTecnico && t.Calificacion.HasValue)
                 .Include(t => t.Usuario)
                 .OrderByDescending(t => t.FechaEvaluacion)
-                .ToListAsync());
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
         }
 
         // Obtener resumen consolidado de métricas para el Dashboard
-        public async Task<DashboardResumenDto> ObtenerResumenDashboardAsync(int? idTecnico = null, DateTime? fechaInicio = null, DateTime? fechaFin = null)
+        public async Task<DashboardResumenDto> ObtenerResumenDashboardAsync(
+            int? idTecnico = null,
+            DateTime? fechaInicio = null,
+            DateTime? fechaFin = null,
+            CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var query = db.Tickets.AsNoTracking();
             if (idTecnico.HasValue && idTecnico.Value > 0)
             {
@@ -609,7 +579,7 @@ namespace HSis.Logic.Services
                     t.FechaAlta,
                     t.Calificacion
                 })
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             var fechaLimiteSla = ObtenerLimiteSLA();
 
@@ -700,9 +670,9 @@ namespace HSis.Logic.Services
             };
         }
 
-        public async Task<IndicadoresTecnicoDto> ObtenerIndicadoresTecnicoAsync(int idTecnico)
+        public async Task<IndicadoresTecnicoDto> ObtenerIndicadoresTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var datos = await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdTecnico == idTecnico || (t.Estatus == ConstantesEstatus.ABIERTO && t.IdTecnico == null))
@@ -713,7 +683,7 @@ namespace HSis.Logic.Services
                     t.Calificacion,
                     t.FechaAlta
                 })
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             int asignados = 0;
             int disponibles = 0;
@@ -770,15 +740,15 @@ namespace HSis.Logic.Services
             return new IndicadoresTecnicoDto(asignados, disponibles, cerrados, promedio, fechaPrimerTicket, urgentes);
         }
 
-        public async Task<ResumenClienteDto> ObtenerResumenClienteAsync(int idUsuario)
+        public async Task<ResumenClienteDto> ObtenerResumenClienteAsync(int idUsuario, CancellationToken cancellationToken = default)
         {
-            using var db = dbContextFactory.CreateDbContext();
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var tickets = await db.Tickets
                 .AsNoTracking()
                 .Where(t => t.IdUsuario == idUsuario)
                 .Include(t => t.Usuario)
                 .OrderByDescending(t => t.FechaAlta)
-                .ToListAsync();
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             var ticketsDto = mapper.Map<List<TicketDto>>(tickets);
             int activos = ticketsDto.Count(t => t.Estatus != ConstantesEstatus.CERRADO);

@@ -1,3 +1,4 @@
+#nullable enable
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
 using HSis.Data.Models;
@@ -13,17 +14,18 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         int usuarioId,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var query = db.Notificaciones
             .AsNoTracking()
             .Where(notificacion => notificacion.UsuarioDestinoId == usuarioId);
 
-        var noLeidas = await query.CountAsync(notificacion => !notificacion.Leido, cancellationToken);
+        var noLeidas = await query.CountAsync(notificacion => !notificacion.Leido, cancellationToken).ConfigureAwait(false);
         var notificaciones = await query
             .OrderByDescending(notificacion => notificacion.FechaCreacion)
             .Take(MaximoHistorial)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         return new NotificacionesResumenDto(
             notificaciones.Select(Mapear).ToList(),
@@ -35,7 +37,7 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         int desdeId,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var notificaciones = await db.Notificaciones
             .AsNoTracking()
@@ -44,7 +46,8 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
                 notificacion.IdNotificacion > desdeId)
             .OrderBy(notificacion => notificacion.IdNotificacion)
             .Take(MaximoHistorial)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         return notificaciones.Select(Mapear).ToList();
     }
@@ -54,12 +57,13 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         int notificacionId,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var notificacion = await db.Notificaciones
             .SingleOrDefaultAsync(
                 item => item.IdNotificacion == notificacionId && item.UsuarioDestinoId == usuarioId,
-                cancellationToken);
+                cancellationToken)
+            .ConfigureAwait(false);
 
         if (notificacion is null)
         {
@@ -69,7 +73,7 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         if (!notificacion.Leido)
         {
             notificacion.Leido = true;
-            await db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return true;
@@ -79,11 +83,12 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         int usuarioId,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var notificaciones = await db.Notificaciones
             .Where(item => item.UsuarioDestinoId == usuarioId && !item.Leido)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         if (notificaciones.Count == 0)
         {
@@ -95,7 +100,7 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
             notificacion.Leido = true;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return notificaciones.Count;
     }
 
@@ -103,11 +108,12 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         int usuarioId,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var notificaciones = await db.Notificaciones
             .Where(item => item.UsuarioDestinoId == usuarioId)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         if (notificaciones.Count == 0)
         {
@@ -115,7 +121,7 @@ public sealed class NotificacionService(IDbContextFactory<HSisDbContext> dbConte
         }
 
         db.Notificaciones.RemoveRange(notificaciones);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return notificaciones.Count;
     }
 

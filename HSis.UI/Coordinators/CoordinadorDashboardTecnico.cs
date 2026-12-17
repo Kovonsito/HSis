@@ -141,7 +141,13 @@ namespace HSis.UI.Coordinators
             await CargarTicketsSegunVistaAsync();
         }
 
-        public async void SeleccionarVista(string clave)
+        public void SeleccionarVista(string clave)
+            => _ = ManejadorErroresUI.EjecutarSeguroAsync(
+                () => SeleccionarVistaAsync(clave),
+                "cambiar la vista del panel técnico",
+                Formulario);
+
+        public async Task SeleccionarVistaAsync(string clave)
         {
             if (clave == "kardex")
             {
@@ -200,7 +206,13 @@ namespace HSis.UI.Coordinators
             await CargarTicketsSegunVistaAsync();
         }
 
-        private async void CambiarVista(VistaTecnico vista, string clave, string titulo, string subtitulo)
+        private void CambiarVista(VistaTecnico vista, string clave, string titulo, string subtitulo)
+            => _ = ManejadorErroresUI.EjecutarSeguroAsync(
+                () => CambiarVistaAsync(vista, clave, titulo, subtitulo),
+                "actualizar la vista de tickets del técnico",
+                Formulario);
+
+        private async Task CambiarVistaAsync(VistaTecnico vista, string clave, string titulo, string subtitulo)
         {
             _vistaActual = vista;
             Sidebar.SeleccionarItem(clave);

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.Json;
 
@@ -173,11 +174,13 @@ public sealed class PresenciaAplicacion : IDisposable
                 File.WriteAllText(temporaryPath, JsonSerializer.Serialize(state, JsonOptions));
                 File.Move(temporaryPath, _filePath, overwrite: true);
             }
-            catch (IOException)
+            catch (IOException ex)
             {
+                Debug.WriteLine($"Contención transitoria al actualizar archivo de presencia: {ex.Message}");
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
+                Trace.TraceWarning("Sin permisos para actualizar archivo de presencia: {0}", ex.Message);
             }
         }
 
@@ -197,8 +200,9 @@ public sealed class PresenciaAplicacion : IDisposable
                 {
                     _mutex.ReleaseMutex();
                 }
-                catch (SynchronizationLockException)
+                catch (SynchronizationLockException ex)
                 {
+                    Debug.WriteLine($"ReleaseMutex de presencia omitido en hilo no propietario: {ex.Message}");
                 }
             }
 
@@ -223,14 +227,17 @@ public sealed class PresenciaAplicacion : IDisposable
                     File.Delete(_filePath);
                 }
             }
-            catch (IOException)
+            catch (IOException ex)
             {
+                Debug.WriteLine($"No se pudo limpiar archivo de presencia por bloqueo de E/S: {ex.Message}");
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
+                Trace.TraceWarning("Sin permisos al eliminar archivo de presencia: {0}", ex.Message);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                Debug.WriteLine($"Archivo de presencia corrupto durante limpieza: {ex.Message}");
             }
         }
     }

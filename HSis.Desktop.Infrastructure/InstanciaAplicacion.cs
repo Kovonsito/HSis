@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 
 namespace HSis.Desktop.Infrastructure;
@@ -30,8 +31,9 @@ public sealed class InstanciaAplicacion : IDisposable
             {
                 _mutex.ReleaseMutex();
             }
-            catch (SynchronizationLockException)
+            catch (SynchronizationLockException ex)
             {
+                Debug.WriteLine($"ReleaseMutex omitido en hilo distinto al propietario: {ex.Message}");
             }
         }
 

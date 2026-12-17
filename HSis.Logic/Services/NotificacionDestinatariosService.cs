@@ -1,3 +1,4 @@
+#nullable enable
 using HSis.Contracts.Constants;
 using HSis.Contracts.Services;
 using HSis.Data.Models;
@@ -19,7 +20,7 @@ public sealed class NotificacionDestinatariosService(
     public async Task<IReadOnlyList<int>> ObtenerDestinatariosNuevoTicketAsync(
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         return SinActor(await db.Usuarios
             .AsNoTracking()
@@ -29,20 +30,22 @@ public sealed class NotificacionDestinatariosService(
             .Select(usuario => usuario.IdUsuario)
             .Distinct()
             .OrderBy(idUsuario => idUsuario)
-            .ToListAsync(cancellationToken));
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false));
     }
 
     public async Task<IReadOnlyList<int>> ObtenerDestinatariosCalificacionAsync(
         int? tecnicoId,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var administradores = await db.Usuarios
             .AsNoTracking()
             .Where(usuario => usuario.IdRol == (int)RolUsuarioEnum.Administrador)
             .Select(usuario => usuario.IdUsuario)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         if (tecnicoId is > 0)
         {
@@ -59,29 +62,10 @@ public sealed class NotificacionDestinatariosService(
         int usuarioPropietarioId,
         int? tecnicoId,
         CancellationToken cancellationToken = default)
-    {
-        var destinatarios = new HashSet<int>();
-
-        if (usuarioPropietarioId > 0)
-        {
-            destinatarios.Add(usuarioPropietarioId);
-        }
-
-        if (tecnicoId is > 0)
-        {
-            destinatarios.Add(tecnicoId.Value);
-        }
-
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var administradores = await db.Usuarios
-            .AsNoTracking()
-            .Where(usuario => usuario.IdRol == (int)RolUsuarioEnum.Administrador)
-            .Select(usuario => usuario.IdUsuario)
-            .ToListAsync(cancellationToken);
-
-        destinatarios.UnionWith(administradores);
-        return SinActor(destinatarios.OrderBy(idUsuario => idUsuario).ToList());
-    }
+        => await ObtenerDestinatariosTicketConAdministradoresAsync(
+            usuarioPropietarioId,
+            tecnicoId,
+            cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<int>> ObtenerDestinatariosAsignacionAsync(
         int usuarioPropietarioId,
@@ -106,12 +90,13 @@ public sealed class NotificacionDestinatariosService(
             destinatarios.Add(tecnicoNuevoId.Value);
         }
 
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         var administradores = await db.Usuarios
             .AsNoTracking()
             .Where(usuario => usuario.IdRol == (int)RolUsuarioEnum.Administrador)
             .Select(usuario => usuario.IdUsuario)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         destinatarios.UnionWith(administradores);
         return SinActor(destinatarios.OrderBy(idUsuario => idUsuario).ToList());
@@ -147,7 +132,7 @@ public sealed class NotificacionDestinatariosService(
     public async Task<IReadOnlyList<int>> ObtenerDestinatariosMovimientoMaterialAsync(
         CancellationToken cancellationToken = default)
     {
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         return SinActor(await db.Usuarios
             .AsNoTracking()
@@ -157,7 +142,8 @@ public sealed class NotificacionDestinatariosService(
             .Select(usuario => usuario.IdUsuario)
             .Distinct()
             .OrderBy(idUsuario => idUsuario)
-            .ToListAsync(cancellationToken));
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false));
     }
 
     private async Task<IReadOnlyList<int>> ObtenerDestinatariosTicketConAdministradoresAsync(
@@ -176,12 +162,13 @@ public sealed class NotificacionDestinatariosService(
             destinatarios.Add(tecnicoId.Value);
         }
 
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         var administradores = await db.Usuarios
             .AsNoTracking()
             .Where(usuario => usuario.IdRol == (int)RolUsuarioEnum.Administrador)
             .Select(usuario => usuario.IdUsuario)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         destinatarios.UnionWith(administradores);
         return SinActor(destinatarios.OrderBy(idUsuario => idUsuario).ToList());

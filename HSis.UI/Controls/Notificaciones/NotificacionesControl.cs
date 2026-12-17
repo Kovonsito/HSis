@@ -91,9 +91,8 @@ namespace HSis.UI.Controls
         public Task CargarHistorialAsync()
             => SincronizarConServidorAsync();
 
-        public async Task MarcarComoLeidaAsync(NotificacionLocal notif)
-        {
-            try
+        public Task MarcarComoLeidaAsync(NotificacionLocal notif)
+            => ManejadorErroresUI.EjecutarSeguroAsync(async () =>
             {
                 if (!notif.DbId.HasValue || _notificacionesApiClient == null)
                 {
@@ -111,19 +110,10 @@ namespace HSis.UI.Controls
                 {
                     AbrirDetalleTicket(notif.TicketId.Value);
                 }
-            }
-            catch (Exception ex)
-            {
-                ManejadorErroresUI.Manejar(
-                    ex,
-                    "marcar una notificación como leída",
-                    FindForm());
-            }
-        }
+            }, "marcar una notificación como leída", FindForm());
 
-        public async Task MarcarTodasComoLeidasAsync()
-        {
-            try
+        public Task MarcarTodasComoLeidasAsync()
+            => ManejadorErroresUI.EjecutarSeguroAsync(async () =>
             {
                 if (_notificacionesApiClient != null)
                 {
@@ -136,19 +126,10 @@ namespace HSis.UI.Controls
                 }
 
                 await CargarHistorialAsync();
-            }
-            catch (Exception ex)
-            {
-                ManejadorErroresUI.Manejar(
-                    ex,
-                    "marcar todas las notificaciones como leídas",
-                    FindForm());
-            }
-        }
+            }, "marcar todas las notificaciones como leídas", FindForm());
 
-        public async Task LimpiarTodasAsync()
-        {
-            try
+        public Task LimpiarTodasAsync()
+            => ManejadorErroresUI.EjecutarSeguroAsync(async () =>
             {
                 if (_notificacionesApiClient != null)
                 {
@@ -157,47 +138,52 @@ namespace HSis.UI.Controls
 
                 _notificaciones.Clear();
                 await CargarHistorialAsync();
-            }
-            catch (Exception ex)
-            {
-                ManejadorErroresUI.Manejar(
-                    ex,
-                    "limpiar las notificaciones",
-                    FindForm());
-            }
-        }
+            }, "limpiar las notificaciones", FindForm());
 
-        private async void EnNotificacionRecibida(NotificacionDto notification)
-        {
-            await EjecutarEnHiloUIAsync(async () =>
+        private void EnNotificacionRecibida(NotificacionDto notification)
+            => _ = ProcesarNotificacionRecibidaAsync(notification);
+
+        private Task ProcesarNotificacionRecibidaAsync(NotificacionDto notification)
+            => ManejadorErroresUI.EjecutarSeguroAsync(
+                () => EjecutarEnHiloUIAsync(async () =>
+                {
+                    UpsertNotificacion(notification);
+                    MostrarNotificaciones(_notificaciones);
+                    ActualizarInsigniaCampana(_notificaciones.Count(n => !n.Leido));
+                    await RecargarDatosHostAsync();
+                }),
+                "procesar notificación en tiempo real",
+                FindForm(),
+                mostrarDialogo: false);
+
+        private void EnConectado()
+            => _ = ProcesarReconexionAsync();
+
+        private Task ProcesarReconexionAsync()
+            => ManejadorErroresUI.EjecutarSeguroAsync(async () =>
             {
-                UpsertNotificacion(notification);
-                MostrarNotificaciones(_notificaciones);
-                ActualizarInsigniaCampana(_notificaciones.Count(n => !n.Leido));
+                await SincronizarConServidorAsync();
                 await RecargarDatosHostAsync();
-            });
-        }
-
-        private async void EnConectado()
-        {
-            await SincronizarConServidorAsync();
-            await RecargarDatosHostAsync();
-        }
+            }, "sincronizar notificaciones al reconectar", FindForm(), mostrarDialogo: false);
 
         private async void EnBusNotificacionPublicada(object? sender, NotificacionEventArgs e)
         {
-            await EjecutarEnHiloUIAsync(async () =>
-            {
-                if (e.IdNotificacion > 0)
+            await ManejadorErroresUI.EjecutarSeguroAsync(
+                () => EjecutarEnHiloUIAsync(async () =>
                 {
-                    UpsertNotificacion(e.Notificacion);
-                    MostrarNotificaciones(_notificaciones);
-                    ActualizarInsigniaCampana(_notificaciones.Count(n => !n.Leido));
-                }
+                    if (e.IdNotificacion > 0)
+                    {
+                        UpsertNotificacion(e.Notificacion);
+                        MostrarNotificaciones(_notificaciones);
+                        ActualizarInsigniaCampana(_notificaciones.Count(n => !n.Leido));
+                    }
 
-                await SincronizarConServidorAsync();
-                await RecargarDatosHostAsync();
-            });
+                    await SincronizarConServidorAsync();
+                    await RecargarDatosHostAsync();
+                }),
+                "actualizar bandeja de notificaciones",
+                FindForm(),
+                mostrarDialogo: false);
         }
 
         private void EnBusEstadoConexionCambiado(object? sender, EstadoConexionEventArgs e)
@@ -218,22 +204,17 @@ namespace HSis.UI.Controls
             await _sincronizacionLock.WaitAsync();
             try
             {
-                var resumen = await _notificacionesApiClient.ObtenerResumenAsync();
-                await EjecutarEnHiloUIAsync(() =>
+                await ManejadorErroresUI.EjecutarSeguroAsync(async () =>
                 {
-                    ReemplazarNotificaciones(resumen.Notificaciones);
-                    MostrarNotificaciones(_notificaciones);
-                    ActualizarInsigniaCampana(resumen.NoLeidas);
-                    return Task.CompletedTask;
-                });
-            }
-            catch (Exception ex)
-            {
-                ManejadorErroresUI.Manejar(
-                    ex,
-                    "cargar las notificaciones",
-                    FindForm(),
-                    mostrarDialogo: false);
+                    var resumen = await _notificacionesApiClient.ObtenerResumenAsync();
+                    await EjecutarEnHiloUIAsync(() =>
+                    {
+                        ReemplazarNotificaciones(resumen.Notificaciones);
+                        MostrarNotificaciones(_notificaciones);
+                        ActualizarInsigniaCampana(resumen.NoLeidas);
+                        return Task.CompletedTask;
+                    });
+                }, "cargar las notificaciones", FindForm(), mostrarDialogo: false);
             }
             finally
             {

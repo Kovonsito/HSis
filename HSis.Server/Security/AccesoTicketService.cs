@@ -1,3 +1,4 @@
+#nullable enable
 using System.Security.Claims;
 using HSis.Contracts.Constants;
 using HSis.Contracts.Services;
@@ -18,7 +19,11 @@ public enum AlcanceTicket
 
 public sealed class AccesoTicketService(ITicketService ticketService)
 {
-    public async Task<bool> PermiteAsync(ClaimsPrincipal usuario, int idTicket, AlcanceTicket alcance)
+    public async Task<bool> PermiteAsync(
+        ClaimsPrincipal usuario,
+        int idTicket,
+        AlcanceTicket alcance,
+        CancellationToken cancellationToken = default)
     {
         var rol = usuario.ObtenerRol();
         if (rol == RolUsuarioEnum.Administrador)
@@ -32,7 +37,7 @@ public sealed class AccesoTicketService(ITicketService ticketService)
             return false;
         }
 
-        var ticket = await ticketService.ObtenerTicketPorIdAsync(idTicket);
+        var ticket = await ticketService.ObtenerTicketPorIdAsync(idTicket, cancellationToken);
         if (ticket is null)
         {
             return false;

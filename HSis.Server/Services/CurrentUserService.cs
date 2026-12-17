@@ -3,7 +3,7 @@ using HSis.Contracts.Services;
 
 namespace HSis.Server.Services
 {
-    public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
+    public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
     {
         private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
 

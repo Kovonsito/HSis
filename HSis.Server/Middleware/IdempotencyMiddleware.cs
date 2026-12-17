@@ -15,7 +15,7 @@ namespace HSis.Server.Middleware;
 /// Si la clave ya fue procesada, retransmite la respuesta exacta previa sin reejecutar la lógica de negocio.
 /// Si es nueva y exitosa (2xx), almacena el resultado para responder de forma idempotente a futuros reintentos.
 /// </summary>
-public class IdempotencyMiddleware(RequestDelegate next, ILogger<IdempotencyMiddleware> logger)
+public sealed class IdempotencyMiddleware(RequestDelegate next, ILogger<IdempotencyMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context, IDbContextFactory<HSisDbContext> dbContextFactory)
     {

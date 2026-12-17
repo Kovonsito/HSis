@@ -354,7 +354,13 @@ public class CoordinadorDashboardAdmin(
         }
     }
 
-    private async void MostrarVistaKpi(TipoKpiDashboard tipo)
+    private void MostrarVistaKpi(TipoKpiDashboard tipo)
+        => _ = ManejadorErroresUI.EjecutarSeguroAsync(
+            () => MostrarVistaKpiAsync(tipo),
+            "filtrar tickets por indicador KPI",
+            Formulario);
+
+    private async Task MostrarVistaKpiAsync(TipoKpiDashboard tipo)
     {
         _kpiActivo = _kpiActivo == tipo ? null : tipo;
         VistaTickets.SeleccionarKpi(_kpiActivo);

@@ -93,6 +93,34 @@ public sealed class ApiExceptionHandlerTests
         contexto.Response.StatusCode.Should().Be(StatusCodes.Status500InternalServerError);
     }
 
+    [Theory]
+    [InlineData("NotFound", StatusCodes.Status404NotFound, ApiErrorCodes.ResourceNotFound)]
+    [InlineData("Conflict", StatusCodes.Status409Conflict, ApiErrorCodes.Conflict)]
+    [InlineData("Forbidden", StatusCodes.Status403Forbidden, ApiErrorCodes.Forbidden)]
+    [InlineData("BusinessRule", StatusCodes.Status400BadRequest, ApiErrorCodes.BadRequest)]
+    public async Task TryHandleAsyncConSubtiposSemanticosDeDomainExceptionDebeMapearStatusYCodigo(
+        string tipo,
+        int statusEsperado,
+        string codigoEsperado)
+    {
+        var contexto = CrearContexto($"trace-{tipo}");
+        DomainException exception = tipo switch
+        {
+            "NotFound" => new NotFoundDomainException("No existe el recurso solicitado."),
+            "Conflict" => new ConflictDomainException("Conflicto de estado del recurso."),
+            "Forbidden" => new ForbiddenDomainException("Operación no autorizada para este perfil."),
+            _ => new BusinessRuleDomainException("Regla de negocio incumplida.")
+        };
+
+        var handled = await CrearHandler().TryHandleAsync(contexto, exception, CancellationToken.None);
+
+        handled.Should().BeTrue();
+        contexto.Response.StatusCode.Should().Be(statusEsperado);
+        var problem = await LeerProblemDetailsAsync(contexto);
+        problem.GetProperty("code").GetString().Should().Be(codigoEsperado);
+        problem.GetProperty("traceId").GetString().Should().Be($"trace-{tipo}");
+    }
+
     private static ApiExceptionHandler CrearHandler()
         => new(NullLogger<ApiExceptionHandler>.Instance);
 

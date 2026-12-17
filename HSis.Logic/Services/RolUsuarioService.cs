@@ -1,3 +1,4 @@
+#nullable enable
 using FluentValidation;
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
@@ -10,9 +11,9 @@ public sealed class RolUsuarioService(
     IDbContextFactory<HSisDbContext> dbContextFactory,
     IValidator<RolUsuario>? validator = null) : IRolUsuarioService
 {
-    public async Task<List<RolUsuarioDto>> ObtenerRolesUsuarioAsync()
+    public async Task<IReadOnlyList<RolUsuarioDto>> ObtenerRolesUsuarioAsync(CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         return await db.RolesUsuarios
             .AsNoTracking()
             .OrderBy(rol => rol.Descripcion)
@@ -21,49 +22,57 @@ public sealed class RolUsuarioService(
                 IdRol = rol.IdRol,
                 Descripcion = rol.Descripcion ?? string.Empty
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public async Task<RolUsuarioDto> CrearRolUsuarioAsync(RolUsuarioCatalogoRequestDto request)
+    public async Task<RolUsuarioDto> CrearRolUsuarioAsync(
+        RolUsuarioCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
         var entidad = new RolUsuario
         {
             Descripcion = request.Descripcion
         };
-        await CatalogoValidation.ValidarAsync(validator, entidad);
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
 
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         db.RolesUsuarios.Add(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<RolUsuarioDto?> ActualizarRolUsuarioAsync(int idRol, RolUsuarioCatalogoRequestDto request)
+    public async Task<RolUsuarioDto?> ActualizarRolUsuarioAsync(
+        int idRol,
+        RolUsuarioCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.RolesUsuarios.FindAsync(idRol);
+        ArgumentNullException.ThrowIfNull(request);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.RolesUsuarios.FindAsync([idRol], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return null;
         }
 
         entidad.Descripcion = request.Descripcion;
-        await CatalogoValidation.ValidarAsync(validator, entidad);
-        await db.SaveChangesAsync();
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<bool> EliminarRolUsuarioAsync(int idRol)
+    public async Task<bool> EliminarRolUsuarioAsync(int idRol, CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.RolesUsuarios.FindAsync(idRol);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.RolesUsuarios.FindAsync([idRol], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return false;
         }
 
         db.RolesUsuarios.Remove(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 

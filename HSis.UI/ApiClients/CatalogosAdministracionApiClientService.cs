@@ -74,34 +74,34 @@ public sealed class CatalogosAdministracionApiClientService(HttpClient httpClien
         => EliminarAsync($"api/Catalogos/roles/{idRol}");
 
     private async Task<List<T>> ObtenerListaAsync<T>(string route)
-        => await httpClient.GetFromJsonWithDetailsAsync<List<T>>(route) ?? [];
+        => await httpClient.GetFromJsonWithDetailsAsync<List<T>>(route).ConfigureAwait(false) ?? [];
 
     private async Task<T> CrearAsync<T>(string route, object request, string nombre)
     {
-        using var response = await httpClient.PostAsJsonAsync(route, request);
-        return await response.ReadRequiredJsonWithDetailsAsync<T>($"{nombre} creado");
+        using var response = await httpClient.PostAsJsonAsync(route, request).ConfigureAwait(false);
+        return await response.ReadRequiredJsonWithDetailsAsync<T>($"{nombre} creado").ConfigureAwait(false);
     }
 
     private async Task<T?> ActualizarAsync<T>(string route, object request)
     {
-        using var response = await httpClient.PutAsJsonAsync(route, request);
+        using var response = await httpClient.PutAsJsonAsync(route, request).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return default;
         }
 
-        return await response.ReadFromJsonWithDetailsAsync<T>();
+        return await response.ReadFromJsonWithDetailsAsync<T>().ConfigureAwait(false);
     }
 
     private async Task<bool> EliminarAsync(string route)
     {
-        using var response = await httpClient.DeleteAsync(route);
+        using var response = await httpClient.DeleteAsync(route).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return false;
         }
 
-        await response.EnsureSuccessStatusCodeWithDetailsAsync();
+        await response.EnsureSuccessStatusCodeWithDetailsAsync().ConfigureAwait(false);
         return true;
     }
 }

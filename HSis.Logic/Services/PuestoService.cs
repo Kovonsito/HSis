@@ -1,3 +1,4 @@
+#nullable enable
 using FluentValidation;
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
@@ -10,9 +11,9 @@ public sealed class PuestoService(
     IDbContextFactory<HSisDbContext> dbContextFactory,
     IValidator<Puesto>? validator = null) : IPuestoService
 {
-    public async Task<List<PuestoDto>> ObtenerPuestosAsync()
+    public async Task<IReadOnlyList<PuestoDto>> ObtenerPuestosAsync(CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         return await db.Puestos
             .AsNoTracking()
             .OrderBy(puesto => puesto.Nombre)
@@ -22,28 +23,36 @@ public sealed class PuestoService(
                 Nombre = puesto.Nombre ?? string.Empty,
                 Descripcion = puesto.Descripcion
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public async Task<PuestoDto> CrearPuestoAsync(PuestoCatalogoRequestDto request)
+    public async Task<PuestoDto> CrearPuestoAsync(
+        PuestoCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
         var entidad = new Puesto
         {
             Nombre = request.Nombre,
             Descripcion = request.Descripcion
         };
-        await CatalogoValidation.ValidarAsync(validator, entidad);
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
 
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         db.Puestos.Add(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<PuestoDto?> ActualizarPuestoAsync(int idPuesto, PuestoCatalogoRequestDto request)
+    public async Task<PuestoDto?> ActualizarPuestoAsync(
+        int idPuesto,
+        PuestoCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.Puestos.FindAsync(idPuesto);
+        ArgumentNullException.ThrowIfNull(request);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.Puestos.FindAsync([idPuesto], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return null;
@@ -51,22 +60,22 @@ public sealed class PuestoService(
 
         entidad.Nombre = request.Nombre;
         entidad.Descripcion = request.Descripcion;
-        await CatalogoValidation.ValidarAsync(validator, entidad);
-        await db.SaveChangesAsync();
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<bool> EliminarPuestoAsync(int idPuesto)
+    public async Task<bool> EliminarPuestoAsync(int idPuesto, CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.Puestos.FindAsync(idPuesto);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.Puestos.FindAsync([idPuesto], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return false;
         }
 
         db.Puestos.Remove(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 

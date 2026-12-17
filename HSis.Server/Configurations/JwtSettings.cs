@@ -1,6 +1,6 @@
 namespace HSis.Server.Configurations
 {
-    public class JwtSettings
+    public sealed class JwtSettings
     {
         public string SecretKey { get; set; } = string.Empty;
         public string Issuer { get; set; } = string.Empty;

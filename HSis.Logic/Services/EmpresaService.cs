@@ -1,3 +1,4 @@
+#nullable enable
 using FluentValidation;
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
@@ -10,9 +11,9 @@ public sealed class EmpresaService(
     IDbContextFactory<HSisDbContext> dbContextFactory,
     IValidator<Empresa>? validator = null) : IEmpresaService
 {
-    public async Task<List<EmpresaDto>> ObtenerEmpresasAsync()
+    public async Task<IReadOnlyList<EmpresaDto>> ObtenerEmpresasAsync(CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         return await db.Empresas
             .AsNoTracking()
             .OrderBy(empresa => empresa.Nombre)
@@ -25,11 +26,15 @@ public sealed class EmpresaService(
                 Colonia = empresa.Colonia,
                 Telefono = empresa.Telefono
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public async Task<EmpresaDto> CrearEmpresaAsync(EmpresaCatalogoRequestDto request)
+    public async Task<EmpresaDto> CrearEmpresaAsync(
+        EmpresaCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
         var entidad = new Empresa
         {
             Nombre = request.Nombre,
@@ -38,18 +43,22 @@ public sealed class EmpresaService(
             Colonia = request.Colonia,
             Telefono = request.Telefono
         };
-        await CatalogoValidation.ValidarAsync(validator, entidad);
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
 
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         db.Empresas.Add(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<EmpresaDto?> ActualizarEmpresaAsync(int idEmpresa, EmpresaCatalogoRequestDto request)
+    public async Task<EmpresaDto?> ActualizarEmpresaAsync(
+        int idEmpresa,
+        EmpresaCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.Empresas.FindAsync(idEmpresa);
+        ArgumentNullException.ThrowIfNull(request);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.Empresas.FindAsync([idEmpresa], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return null;
@@ -60,22 +69,22 @@ public sealed class EmpresaService(
         entidad.Numero = request.Numero;
         entidad.Colonia = request.Colonia;
         entidad.Telefono = request.Telefono;
-        await CatalogoValidation.ValidarAsync(validator, entidad);
-        await db.SaveChangesAsync();
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<bool> EliminarEmpresaAsync(int idEmpresa)
+    public async Task<bool> EliminarEmpresaAsync(int idEmpresa, CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.Empresas.FindAsync(idEmpresa);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.Empresas.FindAsync([idEmpresa], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return false;
         }
 
         db.Empresas.Remove(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 

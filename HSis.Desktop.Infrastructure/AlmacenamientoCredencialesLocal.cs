@@ -1,3 +1,5 @@
+#nullable enable
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
@@ -10,8 +12,8 @@ public sealed class AlmacenamientoCredencialesLocal(string? cacheFilePath = null
 {
     private static readonly byte[] Entropy = [14, 55, 99, 102, 23, 76, 5, 88];
     private readonly string _cacheFilePath = string.IsNullOrWhiteSpace(cacheFilePath)
-            ? ConfiguracionEscritorio.ObtenerRutaDatos(ConfiguracionEscritorio.ArchivoCredenciales)
-            : cacheFilePath;
+        ? ConfiguracionEscritorio.ObtenerRutaDatos(ConfiguracionEscritorio.ArchivoCredenciales)
+        : cacheFilePath;
 
     public void SaveCredentials(string username, string password)
     {
@@ -31,8 +33,9 @@ public sealed class AlmacenamientoCredencialesLocal(string? cacheFilePath = null
 
             File.WriteAllBytes(_cacheFilePath, encryptedBytes);
         }
-        catch
+        catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
         {
+            Trace.TraceWarning("No se pudieron persistir las credenciales locales cifradas: {0}", ex.Message);
         }
     }
 
@@ -64,8 +67,9 @@ public sealed class AlmacenamientoCredencialesLocal(string? cacheFilePath = null
                 ? null
                 : (username, password);
         }
-        catch
+        catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or DecoderFallbackException)
         {
+            Trace.TraceWarning("Credenciales locales inválidas o inaccesibles; se limpiará caché: {0}", ex.Message);
             ClearCredentials();
             return null;
         }
@@ -80,8 +84,9 @@ public sealed class AlmacenamientoCredencialesLocal(string? cacheFilePath = null
                 File.Delete(_cacheFilePath);
             }
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Trace.TraceWarning("No se pudo eliminar el archivo local de credenciales: {0}", ex.Message);
         }
     }
 }

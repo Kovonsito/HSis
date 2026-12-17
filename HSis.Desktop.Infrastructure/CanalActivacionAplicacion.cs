@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Text;
@@ -103,10 +104,11 @@ public sealed class CanalActivacionAplicacion(string? nombreCanal = null) : IDis
         {
             try
             {
-                await _servidor;
+                await _servidor.ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
+                Debug.WriteLine($"Canal de activación detenido por cancelación: {ex.Message}");
             }
         }
 
@@ -128,11 +130,11 @@ public sealed class CanalActivacionAplicacion(string? nombreCanal = null) : IDis
 
             try
             {
-                await servidor.WaitForConnectionAsync(cancellationToken);
+                await servidor.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
                 using var reader = new StreamReader(
                     servidor,
                     new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                var mensaje = await reader.ReadLineAsync(cancellationToken);
+                var mensaje = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(mensaje) ||
                     Encoding.UTF8.GetByteCount(mensaje) > MaximoMensajeBytes)
                 {
@@ -149,11 +151,13 @@ public sealed class CanalActivacionAplicacion(string? nombreCanal = null) : IDis
             {
                 break;
             }
-            catch (IOException)
+            catch (IOException ex)
             {
+                Trace.TraceWarning("Error de E/S en canal NamedPipe '{0}': {1}", _nombreCanal, ex.Message);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                Trace.TraceWarning("Payload JSON inválido recibido en canal NamedPipe '{0}': {1}", _nombreCanal, ex.Message);
             }
         }
     }

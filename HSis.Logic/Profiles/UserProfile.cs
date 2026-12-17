@@ -5,7 +5,7 @@ using Mapster;
 
 namespace HSis.Logic.Profiles
 {
-    public class UserProfile : IRegister
+    public sealed class UserProfile : IRegister
     {
         public void Register(TypeAdapterConfig config)
         {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace HSis.Logic.Interceptors
 {
-    public class TicketAuditInterceptor(ICurrentUserService currentUserService) : SaveChangesInterceptor
+    public sealed class TicketAuditInterceptor(ICurrentUserService currentUserService) : SaveChangesInterceptor
     {
 
         public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

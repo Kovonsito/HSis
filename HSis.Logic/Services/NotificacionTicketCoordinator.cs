@@ -1,3 +1,4 @@
+#nullable enable
 using HSis.Contracts.Constants;
 using HSis.Contracts.Services;
 using HSis.Data.Models;
@@ -38,32 +39,11 @@ public sealed class NotificacionTicketCoordinator(
             return Array.Empty<NotificacionTicketPendiente>();
         }
 
-        var eventos = new List<NotificacionTicketPendiente>();
+        var eventos = new List<NotificacionTicketPendiente>(4);
 
         if (tecnicoCambio)
         {
-            var nombreAnterior = await ObtenerNombreTecnicoAsync(ticketAnterior.IdTecnico, cancellationToken);
-            var nombreActual = await ObtenerNombreTecnicoAsync(ticketActual.IdTecnico, cancellationToken);
-            var destinatarios = await destinatariosService.ObtenerDestinatariosAsignacionAsync(
-                ticketActual.IdUsuario,
-                ticketAnterior.IdTecnico,
-                ticketActual.IdTecnico,
-                cancellationToken);
-            var tipo = ticketAnterior.IdTecnico is > 0 && ticketActual.IdTecnico is > 0
-                ? ConstantesTiposNotificacion.ReasignacionTicket
-                : ConstantesTiposNotificacion.AsignacionTicket;
-            var mensaje = ticketAnterior.IdTecnico is > 0 && ticketActual.IdTecnico is > 0
-                ? NotificacionFactory.CrearMensajeReasignacion(
-                    ticketActual.IdTicket,
-                    ticketActual.IdTicket.ToString(),
-                    nombreAnterior,
-                    nombreActual)
-                : NotificacionFactory.CrearMensajeAsignacion(
-                    ticketActual.IdTicket,
-                    ticketActual.IdTicket.ToString(),
-                    nombreActual);
-
-            eventos.Add(CrearEvento(ticketActual, tipo, mensaje, destinatarios));
+            eventos.Add(await ConstruirEventoAsignacionAsync(ticketAnterior, ticketActual, cancellationToken).ConfigureAwait(false));
         }
 
         if (prioridadCambio)
@@ -71,7 +51,7 @@ public sealed class NotificacionTicketCoordinator(
             var destinatarios = await destinatariosService.ObtenerDestinatariosCambioPrioridadAsync(
                 ticketActual.IdUsuario,
                 ticketActual.IdTecnico,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
             eventos.Add(CrearEvento(
                 ticketActual,
                 ConstantesTiposNotificacion.PrioridadTicket,
@@ -88,7 +68,7 @@ public sealed class NotificacionTicketCoordinator(
             var destinatarios = await destinatariosService.ObtenerDestinatariosCambioEstadoAsync(
                 ticketActual.IdUsuario,
                 ticketActual.IdTecnico,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
             eventos.Add(CrearEvento(
                 ticketActual,
                 ConstantesTiposNotificacion.EstadoTicket,
@@ -104,7 +84,7 @@ public sealed class NotificacionTicketCoordinator(
             var destinatarios = await destinatariosService.ObtenerDestinatariosActualizacionSolucionAsync(
                 ticketActual.IdUsuario,
                 ticketActual.IdTecnico,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
             eventos.Add(CrearEvento(
                 ticketActual,
                 ConstantesTiposNotificacion.SolucionTicket,
@@ -116,6 +96,36 @@ public sealed class NotificacionTicketCoordinator(
         }
 
         return eventos;
+    }
+
+    private async Task<NotificacionTicketPendiente> ConstruirEventoAsignacionAsync(
+        Ticket ticketAnterior,
+        Ticket ticketActual,
+        CancellationToken cancellationToken)
+    {
+        var nombreAnterior = await ObtenerNombreTecnicoAsync(ticketAnterior.IdTecnico, cancellationToken).ConfigureAwait(false);
+        var nombreActual = await ObtenerNombreTecnicoAsync(ticketActual.IdTecnico, cancellationToken).ConfigureAwait(false);
+        var destinatarios = await destinatariosService.ObtenerDestinatariosAsignacionAsync(
+            ticketActual.IdUsuario,
+            ticketAnterior.IdTecnico,
+            ticketActual.IdTecnico,
+            cancellationToken).ConfigureAwait(false);
+        var esReasignacion = ticketAnterior.IdTecnico is > 0 && ticketActual.IdTecnico is > 0;
+        var tipo = esReasignacion
+            ? ConstantesTiposNotificacion.ReasignacionTicket
+            : ConstantesTiposNotificacion.AsignacionTicket;
+        var mensaje = esReasignacion
+            ? NotificacionFactory.CrearMensajeReasignacion(
+                ticketActual.IdTicket,
+                ticketActual.IdTicket.ToString(),
+                nombreAnterior,
+                nombreActual)
+            : NotificacionFactory.CrearMensajeAsignacion(
+                ticketActual.IdTicket,
+                ticketActual.IdTicket.ToString(),
+                nombreActual);
+
+        return CrearEvento(ticketActual, tipo, mensaje, destinatarios);
     }
 
     private static NotificacionTicketPendiente CrearEvento(
@@ -135,12 +145,13 @@ public sealed class NotificacionTicketCoordinator(
 
         if (dbContextFactory is not null)
         {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
             var nombre = await db.Usuarios
                 .AsNoTracking()
                 .Where(usuario => usuario.IdUsuario == idTecnico.Value)
                 .Select(usuario => usuario.Nombre)
-                .FirstOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(nombre))
             {
                 return nombre.Trim();

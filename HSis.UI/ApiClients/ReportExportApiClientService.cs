@@ -1,32 +1,60 @@
+#nullable enable
 using System.Net.Http;
 using System.Net.Http.Json;
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
 
-namespace HSis.UI.ApiClients
+namespace HSis.UI.ApiClients;
+
+public sealed class ReportExportApiClientService(HttpClient httpClient) : IReportExportService
 {
-    public class ReportExportApiClientService(HttpClient httpClient) : IReportExportService
+    public async Task<byte[]> GenerarExcelAsync(
+        ReporteKpisDto kpis,
+        IReadOnlyList<TicketDto> tickets,
+        DateTime inicio,
+        DateTime fin,
+        CancellationToken cancellationToken = default)
     {
-        public async Task<byte[]> GenerarExcelAsync(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
+        ArgumentNullException.ThrowIfNull(kpis);
+        ArgumentNullException.ThrowIfNull(tickets);
+
+        var request = new ReporteExportRequestDto
         {
-            var request = new ReporteExportRequestDto { Kpis = kpis, Tickets = tickets, Inicio = inicio, Fin = fin };
-            using var response = await httpClient.PostAsJsonAsync("api/ReportExport/excel", request);
-            await response.EnsureSuccessStatusCodeWithDetailsAsync();
-            return await response.Content.ReadAsByteArrayAsync();
-        }
+            Kpis = kpis,
+            Tickets = tickets as List<TicketDto> ?? [.. tickets],
+            Inicio = inicio,
+            Fin = fin
+        };
 
-        public async Task<byte[]> GenerarPdfAsync(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
+        using var response = await httpClient
+            .PostAsJsonAsync("api/ReportExport/excel", request, cancellationToken)
+            .ConfigureAwait(false);
+        await response.EnsureSuccessStatusCodeWithDetailsAsync().ConfigureAwait(false);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<byte[]> GenerarPdfAsync(
+        ReporteKpisDto kpis,
+        IReadOnlyList<TicketDto> tickets,
+        DateTime inicio,
+        DateTime fin,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(kpis);
+        ArgumentNullException.ThrowIfNull(tickets);
+
+        var request = new ReporteExportRequestDto
         {
-            var request = new ReporteExportRequestDto { Kpis = kpis, Tickets = tickets, Inicio = inicio, Fin = fin };
-            using var response = await httpClient.PostAsJsonAsync("api/ReportExport/pdf", request);
-            await response.EnsureSuccessStatusCodeWithDetailsAsync();
-            return await response.Content.ReadAsByteArrayAsync();
-        }
+            Kpis = kpis,
+            Tickets = tickets as List<TicketDto> ?? [.. tickets],
+            Inicio = inicio,
+            Fin = fin
+        };
 
-        public byte[] GenerarExcel(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
-            => GenerarExcelAsync(kpis, tickets, inicio, fin).GetAwaiter().GetResult();
-
-        public byte[] GenerarPdf(ReporteKpisDto kpis, List<TicketDto> tickets, DateTime inicio, DateTime fin)
-            => GenerarPdfAsync(kpis, tickets, inicio, fin).GetAwaiter().GetResult();
+        using var response = await httpClient
+            .PostAsJsonAsync("api/ReportExport/pdf", request, cancellationToken)
+            .ConfigureAwait(false);
+        await response.EnsureSuccessStatusCodeWithDetailsAsync().ConfigureAwait(false);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,3 +1,4 @@
+#nullable enable
 using FluentValidation;
 using HSis.Contracts.DTOs;
 using HSis.Contracts.Services;
@@ -10,9 +11,9 @@ public sealed class DepartamentoService(
     IDbContextFactory<HSisDbContext> dbContextFactory,
     IValidator<Departamento>? validator = null) : IDepartamentoService
 {
-    public async Task<List<DepartamentoDto>> ObtenerDepartamentosAsync()
+    public async Task<IReadOnlyList<DepartamentoDto>> ObtenerDepartamentosAsync(CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         return await db.Departamentos
             .AsNoTracking()
             .OrderBy(departamento => departamento.Nombre)
@@ -22,28 +23,36 @@ public sealed class DepartamentoService(
                 Nombre = departamento.Nombre ?? string.Empty,
                 Descripcion = departamento.Descripcion
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public async Task<DepartamentoDto> CrearDepartamentoAsync(DepartamentoCatalogoRequestDto request)
+    public async Task<DepartamentoDto> CrearDepartamentoAsync(
+        DepartamentoCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
         var entidad = new Departamento
         {
             Nombre = request.Nombre,
             Descripcion = request.Descripcion
         };
-        await CatalogoValidation.ValidarAsync(validator, entidad);
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
 
-        using var db = dbContextFactory.CreateDbContext();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         db.Departamentos.Add(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<DepartamentoDto?> ActualizarDepartamentoAsync(int idDepartamento, DepartamentoCatalogoRequestDto request)
+    public async Task<DepartamentoDto?> ActualizarDepartamentoAsync(
+        int idDepartamento,
+        DepartamentoCatalogoRequestDto request,
+        CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.Departamentos.FindAsync(idDepartamento);
+        ArgumentNullException.ThrowIfNull(request);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.Departamentos.FindAsync([idDepartamento], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return null;
@@ -51,22 +60,22 @@ public sealed class DepartamentoService(
 
         entidad.Nombre = request.Nombre;
         entidad.Descripcion = request.Descripcion;
-        await CatalogoValidation.ValidarAsync(validator, entidad);
-        await db.SaveChangesAsync();
+        await CatalogoValidation.ValidarAsync(validator, entidad, cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Convertir(entidad);
     }
 
-    public async Task<bool> EliminarDepartamentoAsync(int idDepartamento)
+    public async Task<bool> EliminarDepartamentoAsync(int idDepartamento, CancellationToken cancellationToken = default)
     {
-        using var db = dbContextFactory.CreateDbContext();
-        var entidad = await db.Departamentos.FindAsync(idDepartamento);
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entidad = await db.Departamentos.FindAsync([idDepartamento], cancellationToken).ConfigureAwait(false);
         if (entidad is null)
         {
             return false;
         }
 
         db.Departamentos.Remove(entidad);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 
