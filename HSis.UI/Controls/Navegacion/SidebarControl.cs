@@ -29,13 +29,13 @@ namespace HSis.UI.Controls
         private static readonly Font FontBadge = new("Segoe UI", 7.5f, FontStyle.Bold);
 
         private static readonly Bitmap BmpLogo = IconChar.Headset.ToBitmap(Color.White, 20);
-        private static readonly SolidBrush BrushLogoBg = new(Color.FromArgb(37, 99, 235));
+        private static readonly SolidBrush BrushLogoBg = new(TemaVisual.Primario);
         private static readonly SolidBrush BrushTextoBlanco = new(Color.White);
-        private static readonly SolidBrush BrushTextoSub = new(Color.FromArgb(148, 163, 184));
-        private static readonly SolidBrush BrushTextoItemInactivo = new(Color.FromArgb(203, 213, 225));
+        private static readonly SolidBrush BrushTextoSub = new(TemaVisual.TextoMuted);
+        private static readonly SolidBrush BrushTextoItemInactivo = new(TemaVisual.SidebarItemTexto);
         private static readonly SolidBrush BrushItemActivo = new(TemaVisual.SidebarItemActivo);
         private static readonly SolidBrush BrushItemHover = new(TemaVisual.SidebarItemHover);
-        private static readonly Pen PenSeparador = new(Color.FromArgb(30, 41, 59), 1f);
+        private static readonly Pen PenSeparador = new(TemaVisual.SidebarItemHover, 1f);
 
         private static readonly Dictionary<(IconChar Icono, Color Color), Bitmap> CacheIconosSidebar = [];
         private static readonly object LockIconos = new();
@@ -211,7 +211,7 @@ namespace HSis.UI.Controls
                     g.FillPath(BrushItemHover, path);
                 }
 
-                Color colorItem = esActivo ? Color.White : (esHover ? Color.White : Color.FromArgb(203, 213, 225));
+                Color colorItem = esActivo ? Color.White : (esHover ? Color.White : TemaVisual.SidebarItemTexto);
                 var brushTexto = (esActivo || esHover) ? BrushTextoBlanco : BrushTextoItemInactivo;
 
                 // Ícono FontAwesome vectorial en caché
@@ -231,7 +231,7 @@ namespace HSis.UI.Controls
                 {
                     var badgeRect = new Rectangle(rect.Right - 36, rect.Y + 10, 26, 22);
                     using var pathBadge = TemaVisual.CrearRectanguloRedondeado(badgeRect, 6);
-                    using var brushBadge = new SolidBrush(esActivo ? Color.FromArgb(29, 78, 216) : Color.FromArgb(239, 68, 68));
+                    using var brushBadge = new SolidBrush(esActivo ? TemaVisual.PrimarioHover : TemaVisual.Peligro);
 
                     using var sfBadge = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
                     g.FillPath(brushBadge, pathBadge);

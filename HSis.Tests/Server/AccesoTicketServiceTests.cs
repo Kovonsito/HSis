@@ -78,7 +78,7 @@ public sealed class AccesoTicketServiceTests
     private static AccesoTicketService CrearServicio(TicketDto? ticket)
     {
         var tickets = new Mock<ITicketService>();
-        tickets.Setup(servicio => servicio.ObtenerTicketPorIdAsync(IdTicket)).ReturnsAsync(ticket);
+        tickets.Setup(servicio => servicio.ObtenerTicketPorIdAsync(IdTicket, It.IsAny<CancellationToken>())).ReturnsAsync(ticket);
         return new AccesoTicketService(tickets.Object);
     }
 

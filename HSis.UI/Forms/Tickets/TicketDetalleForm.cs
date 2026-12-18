@@ -42,6 +42,18 @@ namespace HSis.UI.Forms.Tickets
 
             InicializarLayoutDetalle();
             VincularEventosMateriales();
+
+            CancelButton = btnCancelar;
+            AtajosTecladoHelper.Configurar(
+                this,
+                onGuardar: () =>
+                {
+                    if (btnGuardar.Enabled)
+                    {
+                        btnGuardar.PerformClick();
+                    }
+                },
+                cerrarConEsc: true);
         }
 
         public void MostrarTicket(TicketDto ticket)
@@ -98,11 +110,11 @@ namespace HSis.UI.Forms.Tickets
             cmbEstatus.SelectedIndexChanged += CmbEstatus_SelectedIndexChanged;
         }
 
-        public void CargarTecnicos(List<UsuarioDto> tecnicos, int? idTecnicoActual, bool esAdmin)
+        public void CargarTecnicos(IReadOnlyList<UsuarioDto> tecnicos, int? idTecnicoActual, bool esAdmin)
         {
             cmbAtendido.DisplayMember = nameof(UsuarioDto.Nombre);
             cmbAtendido.ValueMember = nameof(UsuarioDto.IdUsuario);
-            cmbAtendido.DataSource = tecnicos;
+            cmbAtendido.DataSource = tecnicos as List<UsuarioDto> ?? [.. tecnicos];
 
             cmbAtendido.SelectedValue = (object?)idTecnicoActual ?? -1;
             if (!esAdmin)
@@ -111,17 +123,17 @@ namespace HSis.UI.Forms.Tickets
             }
         }
 
-        public void CargarHistorial(List<HistorialCambiosDto> historial)
+        public void CargarHistorial(IReadOnlyList<HistorialCambiosDto> historial)
         {
             dgvHistorial.DataSource = null;
-            dgvHistorial.DataSource = historial;
+            dgvHistorial.DataSource = historial as List<HistorialCambiosDto> ?? [.. historial];
             ConfigurarEstilosGridHistorial();
         }
 
-        public void CargarDetallesMaterial(List<TicketDetalleDto> detalles)
+        public void CargarDetallesMaterial(IReadOnlyList<TicketDetalleDto> detalles)
         {
             dgvMateriales.DataSource = null;
-            dgvMateriales.DataSource = new ListaVinculableOrdenable<TicketDetalleDto>(detalles);
+            dgvMateriales.DataSource = new ListaVinculableOrdenable<TicketDetalleDto>(detalles as IList<TicketDetalleDto> ?? [.. detalles]);
             ConfigurarEstilosGridMateriales();
         }
 
@@ -155,13 +167,15 @@ namespace HSis.UI.Forms.Tickets
                 var estatusPermitidos = ReglasEstatusTicket.ObtenerEstatusPermitidos(_contextoSesion.IdRolUsuario, estatusActual);
                 CargarEstatusPermitidos(estatusPermitidos, estatusActual);
 
-                var tecnicos = await _usuarioService.ObtenerUsuariosPorRolAsync((int)RolUsuarioEnum.Tecnico);
-                var admins = await _usuarioService.ObtenerUsuariosPorRolAsync((int)RolUsuarioEnum.Administrador);
-                var personalAtencion = tecnicos.Concat(admins).OrderBy(u => u.Nombre).ToList();
-                CargarTecnicos(personalAtencion, ticket.IdTecnico, _contextoSesion.EsAdmin);
+                var tecnicosTask = _usuarioService.ObtenerUsuariosPorRolAsync((int)RolUsuarioEnum.Tecnico);
+                var adminsTask = _usuarioService.ObtenerUsuariosPorRolAsync((int)RolUsuarioEnum.Administrador);
+                var catalogoTask = CargarCatalogoMaterialesAsync();
+                var historialTask = RecargarHistorialYMaterialesAsync(idTicket);
 
-                await CargarCatalogoMaterialesAsync();
-                await RecargarHistorialYMaterialesAsync(idTicket);
+                await Task.WhenAll(tecnicosTask, adminsTask, catalogoTask, historialTask);
+
+                var personalAtencion = tecnicosTask.Result.Concat(adminsTask.Result).OrderBy(u => u.Nombre).ToList();
+                CargarTecnicos(personalAtencion, ticket.IdTecnico, _contextoSesion.EsAdmin);
             }, "Error al cargar ticket", "ticket-detalle");
         }
 
@@ -169,7 +183,7 @@ namespace HSis.UI.Forms.Tickets
         {
             try
             {
-                _materialesCatalogo = await _materialService.ObtenerMaterialesAsync();
+                _materialesCatalogo = [.. await _materialService.ObtenerMaterialesAsync()];
                 cmbMaterialSeleccion.SelectedIndexChanged -= CmbMaterialSeleccion_SelectedIndexChanged;
                 cmbMaterialSeleccion.DataSource = _materialesCatalogo;
                 cmbMaterialSeleccion.DisplayMember = nameof(MaterialDto.Nombre);

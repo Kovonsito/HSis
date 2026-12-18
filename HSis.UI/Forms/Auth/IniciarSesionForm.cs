@@ -41,6 +41,9 @@ namespace HSis.UI.Forms.Auth
 
             InicializarLayoutLogin();
             ConfigurarEventosValidacion();
+
+            MinimumSize = Size;
+            AtajosTecladoHelper.Configurar(this, cerrarConEsc: true);
         }
 
         private void ConfigurarEventosValidacion()

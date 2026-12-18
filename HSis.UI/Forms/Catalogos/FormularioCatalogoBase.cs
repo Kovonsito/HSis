@@ -26,6 +26,15 @@ public abstract class FormularioCatalogoBase : Form
         MinimumSize = new Size(600, alto);
         BackColor = TemaVisual.FondoApp;
         Font = TemaVisual.FuenteNormal;
+        AtajosTecladoHelper.Configurar(
+            this,
+            onGuardar: () =>
+            {
+                if (BtnGuardar.Enabled)
+                {
+                    BtnGuardar.PerformClick();
+                }
+            });
 
         var panelPrincipal = new Panel
         {
@@ -127,7 +136,7 @@ public abstract class FormularioCatalogoBase : Form
             Dock = DockStyle.Fill,
             AutoSize = true,
             ForeColor = TemaVisual.TextoPrincipal,
-            Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold),
+            Font = TemaVisual.FuenteBoton,
             TextAlign = ContentAlignment.MiddleLeft,
             Margin = new Padding(0, 3, 12, 3)
         }, 0, fila);

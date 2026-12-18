@@ -10,7 +10,7 @@ namespace HSis.UI.Controls
     public partial class IndicadorControl : UserControl
     {
         public event EventHandler? IndicadorClic;
-        private Color _colorAcento = Color.FromArgb(59, 130, 246);
+        private Color _colorAcento = TemaVisual.TicketDisponible;
         private bool _isHovered = false;
 
         public IndicadorControl()
@@ -117,8 +117,8 @@ namespace HSis.UI.Controls
 
             // Fondo de la tarjeta (blanco o sutilmente tintado si está seleccionada)
             Color colorFondoTarjeta = _seleccionado
-                ? Color.FromArgb(245, 248, 255)
-                : Color.White;
+                ? TemaVisual.FondoHoverSuave
+                : TemaVisual.FondoTarjeta;
 
             using (var brushFondo = new SolidBrush(colorFondoTarjeta))
             {
@@ -137,7 +137,7 @@ namespace HSis.UI.Controls
             // Borde: acento destacado si está seleccionada, azul al hover, o neutro por defecto
             Color colorBorde = _seleccionado
                 ? _colorAcento
-                : (_isHovered ? Color.FromArgb(59, 130, 246) : Color.FromArgb(226, 232, 240));
+                : (_isHovered ? TemaVisual.TicketDisponible : TemaVisual.BordeSutil);
             float grosorBorde = _seleccionado ? 2f : (_isHovered ? 1.5f : 1f);
 
             using var penBorde = new Pen(colorBorde, grosorBorde);

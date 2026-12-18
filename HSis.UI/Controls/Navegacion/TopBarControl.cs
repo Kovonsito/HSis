@@ -29,12 +29,12 @@ namespace HSis.UI.Controls
         private static readonly Font FontSalir = new("Segoe UI", 8.5f, FontStyle.Bold);
         private static readonly Font FontBotonKardex = new("Segoe UI Semibold", 8.5f, FontStyle.Bold);
 
-        private static readonly Bitmap BmpHamburguesa = IconChar.Bars.ToBitmap(Color.FromArgb(51, 65, 85), 18);
-        private static readonly Bitmap BmpKardexNormal = IconChar.BoxesStacked.ToBitmap(Color.FromArgb(37, 99, 235), 15);
-        private static readonly Bitmap BmpKardexHover = IconChar.BoxesStacked.ToBitmap(Color.FromArgb(29, 78, 216), 15);
+        private static readonly Bitmap BmpHamburguesa = IconChar.Bars.ToBitmap(TemaVisual.TextoOscuro, 18);
+        private static readonly Bitmap BmpKardexNormal = IconChar.BoxesStacked.ToBitmap(TemaVisual.Primario, 15);
+        private static readonly Bitmap BmpKardexHover = IconChar.BoxesStacked.ToBitmap(TemaVisual.PrimarioHover, 15);
         private static readonly Bitmap BmpCampana = IconChar.Bell.ToBitmap(TemaVisual.TextoPrincipal, 18);
-        private static readonly Bitmap BmpSalirNormal = IconChar.SignOutAlt.ToBitmap(Color.FromArgb(71, 85, 105), 14);
-        private static readonly Bitmap BmpSalirHover = IconChar.SignOutAlt.ToBitmap(Color.FromArgb(220, 38, 38), 14);
+        private static readonly Bitmap BmpSalirNormal = IconChar.SignOutAlt.ToBitmap(TemaVisual.TextoMedio, 14);
+        private static readonly Bitmap BmpSalirHover = IconChar.SignOutAlt.ToBitmap(TemaVisual.PeligroHover, 14);
 
         private static readonly StringFormat SfCentro = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         private static readonly StringFormat SfNearCenter = new() { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
@@ -187,15 +187,15 @@ namespace HSis.UI.Controls
             {
                 Renderer = new MenuHamburguesaRenderer(),
                 ShowImageMargin = true,
-                Font = new Font("Segoe UI", 9.5f),
+                Font = TemaVisual.FuenteNormal,
                 BackColor = Color.White,
                 DropShadowEnabled = true
             };
 
             var lblHeader = new ToolStripLabel("  OPCIONES DE NAVEGACIÓN")
             {
-                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(148, 163, 184)
+                Font = TemaVisual.FuenteBadge,
+                ForeColor = TemaVisual.TextoMuted
             };
             _menuHamburguesa.Items.Add(lblHeader);
             _menuHamburguesa.Items.Add(new ToolStripSeparator());
@@ -208,13 +208,13 @@ namespace HSis.UI.Controls
                 var menuItem = new ToolStripMenuItem(texto)
                 {
                     Tag = item.Clave,
-                    Font = new Font("Segoe UI", 9.5f, esActivo ? FontStyle.Bold : FontStyle.Regular),
-                    ForeColor = esActivo ? Color.FromArgb(37, 99, 235) : Color.FromArgb(30, 41, 59)
+                    Font = esActivo ? TemaVisual.FuenteNormalNegrita : TemaVisual.FuenteNormal,
+                    ForeColor = esActivo ? TemaVisual.Primario : TemaVisual.SidebarItemHover
                 };
 
                 if (item.Icono != IconChar.None)
                 {
-                    menuItem.Image = item.Icono.ToBitmap(esActivo ? Color.FromArgb(37, 99, 235) : Color.FromArgb(100, 116, 139), 18);
+                    menuItem.Image = item.Icono.ToBitmap(esActivo ? TemaVisual.Primario : TemaVisual.TextoSecundario, 18);
                 }
 
                 menuItem.Click += (s, e) =>
@@ -408,9 +408,9 @@ namespace HSis.UI.Controls
                 else if (_modoBotonIzquierdo == ModoBotonIzquierdoTopBar.Kardex)
                 {
                     var rectKardex = ObtenerRectBotonKardex();
-                    Color bgBtn = _hoverHamburguesa ? Color.FromArgb(239, 246, 255) : Color.FromArgb(248, 250, 252);
-                    Color borderBtn = _hoverHamburguesa ? Color.FromArgb(191, 219, 254) : Color.FromArgb(226, 232, 240);
-                    Color fgBtn = _hoverHamburguesa ? Color.FromArgb(29, 78, 216) : Color.FromArgb(37, 99, 235);
+                    Color bgBtn = _hoverHamburguesa ? TemaVisual.PrimarioSuave : TemaVisual.FondoApp;
+                    Color borderBtn = _hoverHamburguesa ? TemaVisual.PrimarioBorde : TemaVisual.BordeSutil;
+                    Color fgBtn = _hoverHamburguesa ? TemaVisual.PrimarioHover : TemaVisual.Primario;
 
                     using (var pathK = TemaVisual.CrearRectanguloRedondeado(rectKardex, 8))
                     {
@@ -439,19 +439,19 @@ namespace HSis.UI.Controls
             var rectPill = ObtenerRectPill();
             using (var pathPill = TemaVisual.CrearRectanguloRedondeado(rectPill, 14))
             {
-                using var brushPill = new SolidBrush(_conectado ? Color.FromArgb(236, 253, 245) : Color.FromArgb(254, 243, 199));
+                using var brushPill = new SolidBrush(_conectado ? TemaVisual.OnlineBg : TemaVisual.OfflineBg);
                 g.FillPath(brushPill, pathPill);
 
-                using var penPill = new Pen(_conectado ? Color.FromArgb(167, 243, 208) : Color.FromArgb(253, 230, 138), 1f);
+                using var penPill = new Pen(_conectado ? TemaVisual.OnlineBorde : TemaVisual.OfflineBorde, 1f);
                 g.DrawPath(penPill, pathPill);
             }
 
-            using (var brushDot = new SolidBrush(_conectado ? Color.FromArgb(16, 185, 129) : Color.FromArgb(245, 158, 11)))
+            using (var brushDot = new SolidBrush(_conectado ? TemaVisual.OnlinePunto : TemaVisual.OfflinePunto))
             {
                 g.FillEllipse(brushDot, rectPill.X + 10, rectPill.Y + (rectPill.Height - 8) / 2, 8, 8);
             }
 
-            using (var brushPillTxt = new SolidBrush(_conectado ? Color.FromArgb(6, 95, 70) : Color.FromArgb(146, 64, 14)))
+            using (var brushPillTxt = new SolidBrush(_conectado ? TemaVisual.OnlineTexto : TemaVisual.OfflineTexto))
             {
                 var rectTxt = new Rectangle(rectPill.X + 22, rectPill.Y, rectPill.Width - 24, rectPill.Height);
                 g.DrawString(_textoConexion, FontPill, brushPillTxt, rectTxt, SfNearCenter);
@@ -472,7 +472,7 @@ namespace HSis.UI.Controls
             if (_notificacionesNoLeidas > 0)
             {
                 var rectBadge = new Rectangle(rectCampana.Right - 14, rectCampana.Top - 2, 18, 18);
-                using var brushBadge = new SolidBrush(Color.FromArgb(239, 68, 68));
+                using var brushBadge = new SolidBrush(TemaVisual.Peligro);
                 g.FillEllipse(brushBadge, rectBadge);
 
                 g.DrawString(_notificacionesNoLeidas > 9 ? "9+" : _notificacionesNoLeidas.ToString(), FontBadge, Brushes.White, rectBadge, SfCentro);
@@ -495,7 +495,7 @@ namespace HSis.UI.Controls
             string iniciales = string.IsNullOrWhiteSpace(nombre) ? "U" : (nombre.Length >= 2 ? nombre[..2].ToUpperInvariant() : nombre.ToUpperInvariant());
             var rectAvatar = new Rectangle(rectUser.X + 4, rectUser.Y + 4, 32, 32);
 
-            using (var brushAvatar = new SolidBrush(Color.FromArgb(37, 99, 235)))
+            using (var brushAvatar = new SolidBrush(TemaVisual.Primario))
             {
                 g.FillEllipse(brushAvatar, rectAvatar);
             }
@@ -516,9 +516,9 @@ namespace HSis.UI.Controls
             var rectSalir = ObtenerRectBotonSalir();
             using (var pathSalir = TemaVisual.CrearRectanguloRedondeado(rectSalir, 6))
             {
-                Color bgSalir = _hoverSalir ? Color.FromArgb(254, 226, 226) : Color.FromArgb(248, 250, 252);
-                Color borderSalir = _hoverSalir ? Color.FromArgb(252, 165, 165) : Color.FromArgb(226, 232, 240);
-                Color fgSalir = _hoverSalir ? Color.FromArgb(220, 38, 38) : Color.FromArgb(71, 85, 105);
+                Color bgSalir = _hoverSalir ? TemaVisual.TicketUrgenteBg : TemaVisual.FondoApp;
+                Color borderSalir = _hoverSalir ? TemaVisual.PeligroBorde : TemaVisual.BordeSutil;
+                Color fgSalir = _hoverSalir ? TemaVisual.PeligroHover : TemaVisual.TextoMedio;
 
                 using (var brushSalir = new SolidBrush(bgSalir))
                 {
@@ -552,7 +552,7 @@ namespace HSis.UI.Controls
                 if (e.Item.Selected)
                 {
                     var rc = new Rectangle(2, 0, e.Item.Width - 4, e.Item.Height);
-                    using var brush = new SolidBrush(Color.FromArgb(241, 245, 249));
+                    using var brush = new SolidBrush(TemaVisual.FondoTenue);
                     using var path = TemaVisual.CrearRectanguloRedondeado(rc, 4);
                     e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                     e.Graphics.FillPath(brush, path);
@@ -562,16 +562,16 @@ namespace HSis.UI.Controls
 
         private class MenuColorTable : ProfessionalColorTable
         {
-            public override Color MenuItemSelected => Color.FromArgb(241, 245, 249);
-            public override Color MenuItemSelectedGradientBegin => Color.FromArgb(241, 245, 249);
-            public override Color MenuItemSelectedGradientEnd => Color.FromArgb(241, 245, 249);
+            public override Color MenuItemSelected => TemaVisual.FondoTenue;
+            public override Color MenuItemSelectedGradientBegin => TemaVisual.FondoTenue;
+            public override Color MenuItemSelectedGradientEnd => TemaVisual.FondoTenue;
             public override Color MenuItemBorder => Color.Transparent;
-            public override Color MenuBorder => Color.FromArgb(226, 232, 240);
+            public override Color MenuBorder => TemaVisual.BordeSutil;
             public override Color ToolStripDropDownBackground => Color.White;
             public override Color ImageMarginGradientBegin => Color.White;
             public override Color ImageMarginGradientMiddle => Color.White;
             public override Color ImageMarginGradientEnd => Color.White;
-            public override Color SeparatorDark => Color.FromArgb(226, 232, 240);
+            public override Color SeparatorDark => TemaVisual.BordeSutil;
             public override Color SeparatorLight => Color.White;
         }
     }

@@ -270,12 +270,12 @@ namespace HSis.UI.Coordinators
                 int idTecnico = ContextoSesion.IdUsuario;
                 if (_vistaActual == VistaTecnico.MisAsignados)
                 {
-                    _todosLosTickets = await _ticketService.ObtenerTicketsAsignadosATecnicoAsync(idTecnico);
+                    _todosLosTickets = [.. await _ticketService.ObtenerTicketsAsignadosATecnicoAsync(idTecnico)];
                     AplicarFiltrosMemoria();
                 }
                 else if (_vistaActual == VistaTecnico.Disponibles)
                 {
-                    _todosLosTickets = await _ticketService.ObtenerTicketsDisponiblesAsync();
+                    _todosLosTickets = [.. await _ticketService.ObtenerTicketsDisponiblesAsync()];
                     AplicarFiltrosMemoria();
                 }
                 else if (_vistaActual == VistaTecnico.Urgentes)
@@ -292,7 +292,7 @@ namespace HSis.UI.Coordinators
                 }
                 else if (_vistaActual == VistaTecnico.Cerrados)
                 {
-                    _todosLosTickets = await _ticketService.ObtenerTicketsCerradosPorTecnicoAsync(idTecnico);
+                    _todosLosTickets = [.. await _ticketService.ObtenerTicketsCerradosPorTecnicoAsync(idTecnico)];
                     AplicarFiltrosMemoria();
                 }
                 else if (_vistaActual == VistaTecnico.Calificaciones)

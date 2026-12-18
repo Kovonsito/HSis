@@ -71,8 +71,8 @@ namespace HSis.UI
 
             ApplicationConfiguration.Initialize();
 
-            // Configurar la fuente por defecto a un tamaño mayor (11 puntos) para mejor legibilidad en todo el sistema
-            Application.SetDefaultFont(new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point));
+            // Fuente base unificada con TemaVisual.FuenteNormal (12 pt) para máxima legibilidad
+            Application.SetDefaultFont(TemaVisual.FuenteNormal);
 
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)

@@ -99,7 +99,7 @@ namespace HSis.UI.Controls
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
             Cursor = Cursors.Hand;
-            Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold);
+            Font = TemaVisual.FuenteBoton;
             Size = new Size(130, 38);
             BackColor = Color.Transparent;
             DoubleBuffered = true;
@@ -187,7 +187,7 @@ namespace HSis.UI.Controls
 
             if (!Enabled)
             {
-                colorFondo = Color.FromArgb(241, 245, 249);
+                colorFondo = TemaVisual.FondoTenue;
                 colorTexto = TemaVisual.TextoMuted;
                 colorBorde = TemaVisual.BordeSutil;
             }
@@ -200,24 +200,24 @@ namespace HSis.UI.Controls
                         break;
 
                     case EstiloBotonModerno.Secundario:
-                        colorFondo = _isPressed ? Color.FromArgb(241, 245, 249) : (_isHovered ? TemaVisual.FondoApp : TemaVisual.FondoTarjeta);
+                        colorFondo = _isPressed ? TemaVisual.FondoTenue : (_isHovered ? TemaVisual.FondoApp : TemaVisual.FondoTarjeta);
                         colorBorde = _isHovered ? TemaVisual.BordeHover : TemaVisual.BordeSutil;
                         break;
 
                     case EstiloBotonModerno.Exito:
-                        colorFondo = _isPressed ? Color.FromArgb(5, 150, 105) : (_isHovered ? TemaVisual.TicketCerrado : Color.FromArgb(34, 197, 94));
+                        colorFondo = _isPressed ? TemaVisual.ExitoPresionado : (_isHovered ? TemaVisual.TicketCerrado : TemaVisual.Exito);
                         break;
 
                     case EstiloBotonModerno.Peligro:
-                        colorFondo = _isPressed ? Color.FromArgb(185, 28, 28) : (_isHovered ? Color.FromArgb(220, 38, 38) : TemaVisual.TicketUrgente);
+                        colorFondo = _isPressed ? TemaVisual.PeligroPresionado : (_isHovered ? TemaVisual.PeligroHover : TemaVisual.TicketUrgente);
                         break;
 
                     case EstiloBotonModerno.Advertencia:
-                        colorFondo = _isPressed ? Color.FromArgb(217, 119, 6) : (_isHovered ? TemaVisual.TicketEnProceso : Color.FromArgb(251, 191, 36));
+                        colorFondo = _isPressed ? TemaVisual.PrioridadMedia : (_isHovered ? TemaVisual.TicketEnProceso : TemaVisual.Advertencia);
                         break;
 
                     case EstiloBotonModerno.Ghost:
-                        colorFondo = _isPressed ? TemaVisual.BordeSutil : (_isHovered ? Color.FromArgb(241, 245, 249) : Color.Transparent);
+                        colorFondo = _isPressed ? TemaVisual.BordeSutil : (_isHovered ? TemaVisual.FondoTenue : Color.Transparent);
                         break;
 
                     default:

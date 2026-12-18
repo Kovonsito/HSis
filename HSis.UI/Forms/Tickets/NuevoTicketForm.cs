@@ -27,6 +27,18 @@ namespace HSis.UI.Forms.Tickets
             _contextoSesion = contextoSesion;
 
             InicializarLayoutNuevoTicket();
+
+            CancelButton = btnCancelar;
+            AtajosTecladoHelper.Configurar(
+                this,
+                onGuardar: () =>
+                {
+                    if (btnGuardar.Enabled)
+                    {
+                        btnGuardar.PerformClick();
+                    }
+                },
+                cerrarConEsc: true);
         }
 
         public void CargarClientes(List<UsuarioDto> clientes, int idUsuarioSesion)

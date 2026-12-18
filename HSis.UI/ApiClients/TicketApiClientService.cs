@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using HSis.Contracts.Constants;
 using HSis.Contracts.DTOs;
@@ -15,111 +16,122 @@ namespace HSis.UI.ApiClients;
 
 public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStore? localDataStore = null) : ITicketService
 {
-    private static bool EsFalloConexion(Exception ex) =>
+    private static bool EsFalloConexion(Exception ex, CancellationToken cancellationToken) =>
+        !cancellationToken.IsCancellationRequested &&
         ex is HttpRequestException or SocketException or TaskCanceledException;
 
-    public async Task<List<TicketDto>> ObtenerTicketsAsync()
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            var tickets = await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>("api/Tickets").ConfigureAwait(false) ?? [];
+            var tickets = await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>("api/Tickets", cancellationToken).ConfigureAwait(false) ?? [];
             if (localDataStore != null && tickets.Count > 0)
             {
-                await localDataStore.GuardarTicketsCacheAsync(tickets).ConfigureAwait(false);
+                await localDataStore.GuardarTicketsCacheAsync(tickets, cancellationToken).ConfigureAwait(false);
             }
 
             return tickets;
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync().ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<TicketDto?> ObtenerTicketPorIdAsync(int id)
+    public async Task<TicketDto?> ObtenerTicketPorIdAsync(int id, CancellationToken cancellationToken = default)
     {
         try
         {
-            var ticket = await httpClient.GetFromJsonWithDetailsAsync<TicketDto>($"api/Tickets/{id}").ConfigureAwait(false);
+            var ticket = await httpClient.GetFromJsonWithDetailsAsync<TicketDto>($"api/Tickets/{id}", cancellationToken).ConfigureAwait(false);
             if (localDataStore != null && ticket != null)
             {
-                await localDataStore.GuardarTicketIndividualCacheAsync(ticket).ConfigureAwait(false);
+                await localDataStore.GuardarTicketIndividualCacheAsync(ticket, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             return ticket;
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketCachePorIdAsync(id).ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketCachePorIdAsync(id, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsPorSLAAsync(bool esUrgente)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsPorSLAAsync(
+        bool esUrgente,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/sla?esUrgente={esUrgente}").ConfigureAwait(false) ?? [];
+            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/sla?esUrgente={esUrgente}", cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var todos = await localDataStore.ObtenerTicketsCacheAsync().ConfigureAwait(false);
+            var todos = await localDataStore.ObtenerTicketsCacheAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return esUrgente
                 ? todos.Where(t => t.Prioridad == ConstantesPrioridad.URGENTE).ToList()
                 : todos.Where(t => t.Prioridad != ConstantesPrioridad.URGENTE).ToList();
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsPorEstatusAsync(string estatus)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsPorEstatusAsync(
+        string estatus,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/estatus/{Uri.EscapeDataString(estatus)}").ConfigureAwait(false) ?? [];
+            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/estatus/{Uri.EscapeDataString(estatus)}", cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync(estatus: estatus).ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(estatus: estatus, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<int> ObtenerCountTicketsPorSLAAsync(bool esUrgente)
+    public async Task<int> ObtenerCountTicketsPorSLAAsync(
+        bool esUrgente,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<int>($"api/Tickets/sla/count?esUrgente={esUrgente}").ConfigureAwait(false);
+            return await httpClient.GetFromJsonWithDetailsAsync<int>($"api/Tickets/sla/count?esUrgente={esUrgente}", cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var tickets = await ObtenerTicketsPorSLAAsync(esUrgente).ConfigureAwait(false);
+            var tickets = await ObtenerTicketsPorSLAAsync(esUrgente, cancellationToken).ConfigureAwait(false);
             return tickets.Count;
         }
     }
 
-    public async Task<int> ObtenerCountTicketsPorEstatusAsync(string estatus)
+    public async Task<int> ObtenerCountTicketsPorEstatusAsync(
+        string estatus,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<int>($"api/Tickets/estatus/{Uri.EscapeDataString(estatus)}/count").ConfigureAwait(false);
+            return await httpClient.GetFromJsonWithDetailsAsync<int>($"api/Tickets/estatus/{Uri.EscapeDataString(estatus)}/count", cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var tickets = await localDataStore.ObtenerTicketsCacheAsync(estatus: estatus).ConfigureAwait(false);
+            var tickets = await localDataStore.ObtenerTicketsCacheAsync(estatus: estatus, cancellationToken: cancellationToken).ConfigureAwait(false);
             return tickets.Count;
         }
     }
 
-    public async Task<List<HistorialCambiosDto>> ObtenerHistorialPorTicketAsync(int idTicket)
+    public async Task<IReadOnlyList<HistorialCambiosDto>> ObtenerHistorialPorTicketAsync(
+        int idTicket,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<List<HistorialCambiosDto>>($"api/Tickets/{idTicket}/historial").ConfigureAwait(false) ?? [];
+            return await httpClient.GetFromJsonWithDetailsAsync<List<HistorialCambiosDto>>($"api/Tickets/{idTicket}/historial", cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex))
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken))
         {
             return [];
         }
     }
 
-    public async Task ActualizarTicketAsync(TicketUpdateDto ticketDto)
+    public async Task ActualizarTicketAsync(TicketUpdateDto ticketDto, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ticketDto);
         var idOperacion = Guid.NewGuid();
@@ -130,15 +142,15 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 Content = JsonContent.Create(ticketDto)
             };
             request.Headers.Add(ConstantesSincronizacion.HeaderIdempotencia, idOperacion.ToString());
-            using var response = await httpClient.SendAsync(request).ConfigureAwait(false);
-            await response.EnsureSuccessStatusCodeWithDetailsAsync().ConfigureAwait(false);
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            await response.EnsureSuccessStatusCodeWithDetailsAsync(cancellationToken).ConfigureAwait(false);
 
             if (localDataStore != null && !string.IsNullOrWhiteSpace(ticketDto.Estatus))
             {
-                await localDataStore.ActualizarEstatusTicketCacheAsync(ticketDto.IdTicket, ticketDto.Estatus).ConfigureAwait(false);
+                await localDataStore.ActualizarEstatusTicketCacheAsync(ticketDto.IdTicket, ticketDto.Estatus, cancellationToken).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
             var payloadJson = JsonSerializer.Serialize(ticketDto);
             await localDataStore.EncolarOperacionAsync(
@@ -146,76 +158,83 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 $"api/Tickets/{ticketDto.IdTicket}",
                 "PUT",
                 payloadJson,
-                ticketDto.IdTicket.ToString()).ConfigureAwait(false);
+                ticketDto.IdTicket.ToString(),
+                cancellationToken).ConfigureAwait(false);
 
             if (!string.IsNullOrWhiteSpace(ticketDto.Estatus))
             {
-                await localDataStore.ActualizarEstatusTicketCacheAsync(ticketDto.IdTicket, ticketDto.Estatus).ConfigureAwait(false);
+                await localDataStore.ActualizarEstatusTicketCacheAsync(ticketDto.IdTicket, ticketDto.Estatus, cancellationToken).ConfigureAwait(false);
             }
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsPorUsuarioAsync(int idUsuario)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsPorUsuarioAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            var tickets = await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/usuario/{idUsuario}").ConfigureAwait(false) ?? [];
+            var tickets = await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/usuario/{idUsuario}", cancellationToken).ConfigureAwait(false) ?? [];
             if (localDataStore != null && tickets.Count > 0)
             {
-                await localDataStore.GuardarTicketsCacheAsync(tickets).ConfigureAwait(false);
+                await localDataStore.GuardarTicketsCacheAsync(tickets, cancellationToken).ConfigureAwait(false);
             }
 
             return tickets;
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync(idUsuario: idUsuario).ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(idUsuario: idUsuario, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsAsignadosATecnicoAsync(int idTecnico)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsAsignadosATecnicoAsync(
+        int idTecnico,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            var tickets = await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/tecnico/{idTecnico}/asignados").ConfigureAwait(false) ?? [];
+            var tickets = await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/tecnico/{idTecnico}/asignados", cancellationToken).ConfigureAwait(false) ?? [];
             if (localDataStore != null && tickets.Count > 0)
             {
-                await localDataStore.GuardarTicketsCacheAsync(tickets).ConfigureAwait(false);
+                await localDataStore.GuardarTicketsCacheAsync(tickets, cancellationToken).ConfigureAwait(false);
             }
 
             return tickets;
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico).ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsCerradosPorTecnicoAsync(int idTecnico)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsCerradosPorTecnicoAsync(
+        int idTecnico,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/tecnico/{idTecnico}/cerrados").ConfigureAwait(false) ?? [];
+            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/tecnico/{idTecnico}/cerrados", cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico, estatus: ConstantesEstatus.CERRADO).ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico, estatus: ConstantesEstatus.CERRADO, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsDisponiblesAsync()
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsDisponiblesAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>("api/Tickets/disponibles").ConfigureAwait(false) ?? [];
+            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>("api/Tickets/disponibles", cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync(estatus: ConstantesEstatus.DISPONIBLE).ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(estatus: ConstantesEstatus.DISPONIBLE, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<TicketDto> CrearTicketAsync(TicketCreateDto ticketDto)
+    public async Task<TicketDto> CrearTicketAsync(TicketCreateDto ticketDto, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ticketDto);
         var idOperacion = Guid.NewGuid();
@@ -226,16 +245,16 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 Content = JsonContent.Create(ticketDto)
             };
             request.Headers.Add(ConstantesSincronizacion.HeaderIdempotencia, idOperacion.ToString());
-            using var response = await httpClient.SendAsync(request).ConfigureAwait(false);
-            var creado = await response.ReadRequiredJsonWithDetailsAsync<TicketDto>("ticket creado").ConfigureAwait(false);
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var creado = await response.ReadRequiredJsonWithDetailsAsync<TicketDto>("ticket creado", cancellationToken).ConfigureAwait(false);
             if (localDataStore != null)
             {
-                await localDataStore.GuardarTicketIndividualCacheAsync(creado).ConfigureAwait(false);
+                await localDataStore.GuardarTicketIndividualCacheAsync(creado, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             return creado;
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
             var tempId = -Math.Abs(idOperacion.GetHashCode());
             var payloadJson = JsonSerializer.Serialize(ticketDto);
@@ -244,7 +263,8 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 "api/Tickets",
                 "POST",
                 payloadJson,
-                tempId.ToString()).ConfigureAwait(false);
+                tempId.ToString(),
+                cancellationToken).ConfigureAwait(false);
 
             var ticketLocal = new TicketDto
             {
@@ -257,34 +277,40 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 FechaAlta = DateTime.Now
             };
 
-            await localDataStore.GuardarTicketIndividualCacheAsync(ticketLocal, esOffline: true).ConfigureAwait(false);
+            await localDataStore.GuardarTicketIndividualCacheAsync(ticketLocal, esOffline: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             return ticketLocal;
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerTicketsFiltradosAsync(TicketFilterDto filtros)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerTicketsFiltradosAsync(
+        TicketFilterDto filtros,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            using var response = await httpClient.PostAsJsonAsync("api/Tickets/filtrar/todos", filtros).ConfigureAwait(false);
-            return await response.ReadFromJsonWithDetailsAsync<List<TicketDto>>().ConfigureAwait(false) ?? [];
+            using var response = await httpClient.PostAsJsonAsync("api/Tickets/filtrar/todos", filtros, cancellationToken).ConfigureAwait(false);
+            return await response.ReadFromJsonWithDetailsAsync<List<TicketDto>>(cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            return await localDataStore.ObtenerTicketsCacheAsync().ConfigureAwait(false);
+            return await localDataStore.ObtenerTicketsCacheAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
-    public async Task<PaginatedResultDto<TicketDto>> ObtenerTicketsFiltradosPaginadosAsync(TicketFilterDto filtros, int pageNumber, int pageSize)
+    public async Task<PaginatedResultDto<TicketDto>> ObtenerTicketsFiltradosPaginadosAsync(
+        TicketFilterDto filtros,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            using var response = await httpClient.PostAsJsonAsync($"api/Tickets/filtrar?pageNumber={pageNumber}&pageSize={pageSize}", filtros).ConfigureAwait(false);
-            return await response.ReadFromJsonWithDetailsAsync<PaginatedResultDto<TicketDto>>().ConfigureAwait(false) ?? new PaginatedResultDto<TicketDto>();
+            using var response = await httpClient.PostAsJsonAsync($"api/Tickets/filtrar?pageNumber={pageNumber}&pageSize={pageSize}", filtros, cancellationToken).ConfigureAwait(false);
+            return await response.ReadFromJsonWithDetailsAsync<PaginatedResultDto<TicketDto>>(cancellationToken).ConfigureAwait(false) ?? new PaginatedResultDto<TicketDto>();
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var tickets = await localDataStore.ObtenerTicketsCacheAsync().ConfigureAwait(false);
+            var tickets = await localDataStore.ObtenerTicketsCacheAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return new PaginatedResultDto<TicketDto>
             {
                 Items = tickets.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(),
@@ -293,14 +319,21 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
         }
     }
 
-    public async Task<ReporteKpisDto> ObtenerReporteKpisAsync(DateTime inicio, DateTime fin)
+    public async Task<ReporteKpisDto> ObtenerReporteKpisAsync(
+        DateTime inicio,
+        DateTime fin,
+        CancellationToken cancellationToken = default)
     {
         var inicioStr = Uri.EscapeDataString(inicio.ToString("o"));
         var finStr = Uri.EscapeDataString(fin.ToString("o"));
-        return await httpClient.GetFromJsonWithDetailsAsync<ReporteKpisDto>($"api/Tickets/kpis?inicio={inicioStr}&fin={finStr}").ConfigureAwait(false) ?? new ReporteKpisDto();
+        return await httpClient.GetFromJsonWithDetailsAsync<ReporteKpisDto>($"api/Tickets/kpis?inicio={inicioStr}&fin={finStr}", cancellationToken).ConfigureAwait(false) ?? new ReporteKpisDto();
     }
 
-    public async Task<bool> RegistrarCalificacionAsync(int idTicket, int calificacion, string? comentario)
+    public async Task<bool> RegistrarCalificacionAsync(
+        int idTicket,
+        int calificacion,
+        string? comentario,
+        CancellationToken cancellationToken = default)
     {
         var idOperacion = Guid.NewGuid();
         var requestObj = new { Calificacion = calificacion, Comentario = comentario };
@@ -311,11 +344,11 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 Content = JsonContent.Create(requestObj)
             };
             request.Headers.Add(ConstantesSincronizacion.HeaderIdempotencia, idOperacion.ToString());
-            using var response = await httpClient.SendAsync(request).ConfigureAwait(false);
-            await response.EnsureSuccessStatusCodeWithDetailsAsync().ConfigureAwait(false);
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            await response.EnsureSuccessStatusCodeWithDetailsAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
             var payloadJson = JsonSerializer.Serialize(requestObj);
             await localDataStore.EncolarOperacionAsync(
@@ -323,37 +356,46 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 $"api/Tickets/{idTicket}/calificar",
                 "POST",
                 payloadJson,
-                idTicket.ToString()).ConfigureAwait(false);
+                idTicket.ToString(),
+                cancellationToken).ConfigureAwait(false);
             return true;
         }
     }
 
-    public async Task<double> ObtenerPromedioCalificacionTecnicoAsync(int idTecnico)
+    public async Task<double> ObtenerPromedioCalificacionTecnicoAsync(
+        int idTecnico,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<double>($"api/Tickets/tecnico/{idTecnico}/promedio-calificacion").ConfigureAwait(false);
+            return await httpClient.GetFromJsonWithDetailsAsync<double>($"api/Tickets/tecnico/{idTecnico}/promedio-calificacion", cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (EsFalloConexion(ex))
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken))
         {
             return 0.0;
         }
     }
 
-    public async Task<List<TicketDto>> ObtenerFeedbackTecnicoAsync(int idTecnico)
+    public async Task<IReadOnlyList<TicketDto>> ObtenerFeedbackTecnicoAsync(
+        int idTecnico,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/tecnico/{idTecnico}/feedback").ConfigureAwait(false) ?? [];
+            return await httpClient.GetFromJsonWithDetailsAsync<List<TicketDto>>($"api/Tickets/tecnico/{idTecnico}/feedback", cancellationToken).ConfigureAwait(false) ?? [];
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var tickets = await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico).ConfigureAwait(false);
+            var tickets = await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico, cancellationToken: cancellationToken).ConfigureAwait(false);
             return tickets.Where(t => t.Calificacion.HasValue).ToList();
         }
     }
 
-    public async Task<DashboardResumenDto> ObtenerResumenDashboardAsync(int? idTecnico = null, DateTime? fechaInicio = null, DateTime? fechaFin = null)
+    public async Task<DashboardResumenDto> ObtenerResumenDashboardAsync(
+        int? idTecnico = null,
+        DateTime? fechaInicio = null,
+        DateTime? fechaFin = null,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -366,11 +408,11 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
                 ? $"api/Tickets/dashboard-resumen?{string.Join("&", query)}"
                 : "api/Tickets/dashboard-resumen";
 
-            return await httpClient.GetFromJsonWithDetailsAsync<DashboardResumenDto>(url).ConfigureAwait(false) ?? new DashboardResumenDto();
+            return await httpClient.GetFromJsonWithDetailsAsync<DashboardResumenDto>(url, cancellationToken).ConfigureAwait(false) ?? new DashboardResumenDto();
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var tickets = await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico).ConfigureAwait(false);
+            var tickets = await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico, cancellationToken: cancellationToken).ConfigureAwait(false);
             return new DashboardResumenDto
             {
                 TotalNuevos = tickets.Count(t => t.Estatus == ConstantesEstatus.ABIERTO || t.Estatus == ConstantesEstatus.DISPONIBLE),
@@ -382,32 +424,36 @@ public sealed class TicketApiClientService(HttpClient httpClient, ILocalDataStor
         }
     }
 
-    public async Task<IndicadoresTecnicoDto> ObtenerIndicadoresTecnicoAsync(int idTecnico)
+    public async Task<IndicadoresTecnicoDto> ObtenerIndicadoresTecnicoAsync(
+        int idTecnico,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<IndicadoresTecnicoDto>($"api/Tickets/tecnico/{idTecnico}/indicadores").ConfigureAwait(false)
+            return await httpClient.GetFromJsonWithDetailsAsync<IndicadoresTecnicoDto>($"api/Tickets/tecnico/{idTecnico}/indicadores", cancellationToken).ConfigureAwait(false)
                 ?? new IndicadoresTecnicoDto(0, 0, 0, 0.0);
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var asignados = await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico).ConfigureAwait(false);
+            var asignados = await localDataStore.ObtenerTicketsCacheAsync(idTecnico: idTecnico, cancellationToken: cancellationToken).ConfigureAwait(false);
             var resueltos = asignados.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
             var pendientes = asignados.Count(t => t.Estatus != ConstantesEstatus.CERRADO);
             return new IndicadoresTecnicoDto(asignados.Count, resueltos, pendientes, 0.0);
         }
     }
 
-    public async Task<ResumenClienteDto> ObtenerResumenClienteAsync(int idUsuario)
+    public async Task<ResumenClienteDto> ObtenerResumenClienteAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonWithDetailsAsync<ResumenClienteDto>($"api/Tickets/usuario/{idUsuario}/resumen").ConfigureAwait(false)
+            return await httpClient.GetFromJsonWithDetailsAsync<ResumenClienteDto>($"api/Tickets/usuario/{idUsuario}/resumen", cancellationToken).ConfigureAwait(false)
                 ?? new ResumenClienteDto(0, 0, []);
         }
-        catch (Exception ex) when (EsFalloConexion(ex) && localDataStore != null)
+        catch (Exception ex) when (EsFalloConexion(ex, cancellationToken) && localDataStore != null)
         {
-            var tickets = await localDataStore.ObtenerTicketsCacheAsync(idUsuario: idUsuario).ConfigureAwait(false);
+            var tickets = await localDataStore.ObtenerTicketsCacheAsync(idUsuario: idUsuario, cancellationToken: cancellationToken).ConfigureAwait(false);
             var abiertos = tickets.Count(t => t.Estatus != ConstantesEstatus.CERRADO);
             var cerrados = tickets.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
             return new ResumenClienteDto(abiertos, cerrados, tickets.Take(5).ToList());

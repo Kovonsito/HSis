@@ -20,6 +20,7 @@ namespace HSis.UI.Forms.Otros
             _contextoSesion = contextoSesion;
             dgvKardex.AplicarTemaModerno();
             panelTop.Resize += (_, _) => AjustarAnchoCombo();
+            AtajosTecladoHelper.Configurar(this, cerrarConEsc: true);
         }
 
         // El anclaje a la derecha se desfasa con el escalado de DPI; se recalcula el ancho para que no sobresalga del formulario.
@@ -28,19 +29,19 @@ namespace HSis.UI.Forms.Otros
             cbMaterial.Width = Math.Max(120, panelTop.ClientSize.Width - cbMaterial.Left - dgvKardex.Left);
         }
 
-        public void CargarMateriales(List<MaterialDto> materiales)
+        public void CargarMateriales(IReadOnlyList<MaterialDto> materiales)
         {
             cbMaterial.SelectedIndexChanged -= CbMaterial_SelectedIndexChanged;
-            cbMaterial.DataSource = materiales;
+            cbMaterial.DataSource = materiales as List<MaterialDto> ?? [.. materiales];
             cbMaterial.DisplayMember = "Nombre";
             cbMaterial.ValueMember = "IdMaterial";
             cbMaterial.SelectedIndex = -1;
             cbMaterial.SelectedIndexChanged += CbMaterial_SelectedIndexChanged;
         }
 
-        public void CargarHistorialKardex(List<KardexMovimientoDto> historial)
+        public void CargarHistorialKardex(IReadOnlyList<KardexMovimientoDto> historial)
         {
-            dgvKardex.DataSource = new ListaVinculableOrdenable<KardexMovimientoDto>(historial);
+            dgvKardex.DataSource = new ListaVinculableOrdenable<KardexMovimientoDto>(historial as IList<KardexMovimientoDto> ?? [.. historial]);
             dgvKardex.AplicarTemaModerno();
             lblEstadoKardex.Text = historial.Count == 0
                 ? "No hay movimientos registrados para este material."

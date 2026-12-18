@@ -50,9 +50,13 @@ namespace HSis.UI.Helpers
 
         // Estados y Acciones (Éxito, Peligro, Advertencia)
         public static readonly Color Exito = Color.FromArgb(34, 197, 94);              // #22C55E
+        public static readonly Color ExitoPresionado = Color.FromArgb(5, 150, 105);    // #059669
         public static readonly Color Peligro = Color.FromArgb(239, 68, 68);            // #EF4444
         public static readonly Color PeligroHover = Color.FromArgb(220, 38, 38);       // #DC2626
+        public static readonly Color PeligroPresionado = Color.FromArgb(185, 28, 28);  // #B91C1C
+        public static readonly Color PeligroBorde = Color.FromArgb(252, 165, 165);     // #FCA5A5
         public static readonly Color Advertencia = Color.FromArgb(251, 191, 36);       // #FBBF24
+        public static readonly Color FondoHoverSuave = Color.FromArgb(245, 248, 255);  // #F5F8FF
 
         // Indicador de Conexión / Píldoras de Estado
         public static readonly Color OnlineBg = Color.FromArgb(236, 253, 245);        // #ECFDF5
@@ -75,12 +79,31 @@ namespace HSis.UI.Helpers
         public static readonly Color SidebarItemActivo = Color.FromArgb(37, 99, 235);   // #2563EB
         public static readonly Color SidebarItemTexto = Color.FromArgb(203, 213, 225); // #CBD5E1
 
-        // Fuentes estándar
-        public static readonly Font FuenteTitulo = new("Segoe UI", 12f, FontStyle.Bold);
-        public static readonly Font FuenteSubtitulo = new("Segoe UI", 10f, FontStyle.Bold);
-        public static readonly Font FuenteNormal = new("Segoe UI", 9.5f, FontStyle.Regular);
-        public static readonly Font FuentePequena = new("Segoe UI", 8.5f, FontStyle.Regular);
-        public static readonly Font FuenteBadge = new("Segoe UI", 8.5f, FontStyle.Bold);
+        // Escala espacial y dimensiones estándar (proporcionales a tipografía base 12 pt)
+        public const int EspacioXs = 4;
+        public const int EspacioSm = 8;
+        public const int EspacioMd = 12;
+        public const int EspacioLg = 16;
+        public const int EspacioXl = 24;
+
+        public const int AltoControl = 38;
+        public const int AltoBoton = 40;
+        public const int AltoCabeceraGrid = 42;
+        public const int AltoFilaGrid = 42;
+        public const int RadioTarjeta = 8;
+        public const int RadioControl = 6;
+        public const int RadioBadge = 10;
+
+        // Fuentes estándar (escala legible base 12 pt Segoe UI)
+        public static readonly Font FuenteHero = new("Segoe UI", 16f, FontStyle.Bold);
+        public static readonly Font FuenteTitulo = new("Segoe UI", 14.5f, FontStyle.Bold);
+        public static readonly Font FuenteSubtitulo = new("Segoe UI", 12.5f, FontStyle.Bold);
+        public static readonly Font FuenteNormal = new("Segoe UI", 12f, FontStyle.Regular);
+        public static readonly Font FuenteNormalNegrita = new("Segoe UI", 12f, FontStyle.Bold);
+        public static readonly Font FuenteBoton = new("Segoe UI Semibold", 10.5f, FontStyle.Bold);
+        public static readonly Font FuentePequena = new("Segoe UI", 10f, FontStyle.Regular);
+        public static readonly Font FuenteBadge = new("Segoe UI", 9.5f, FontStyle.Bold);
+        public static readonly Font FuenteMonoespaciada = new("Consolas", 10.5f, FontStyle.Regular);
 
         // Recursos GDI+ reutilizables de alto rendimiento (evitan GC thrashing en CellPainting)
         public static readonly Pen PenBordeSutil = new(BordeSutil, 1f);

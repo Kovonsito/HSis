@@ -34,6 +34,11 @@ public partial class VisorLogsForm : Form
         _lectorLogsService = lectorLogsService;
         InitializeComponent();
         ConfigurarEstilosYEventos();
+        AtajosTecladoHelper.Configurar(
+            this,
+            onRefrescar: () => _btnActualizar.PerformClick(),
+            onBuscar: () => _txtBuscar.Focus(),
+            cerrarConEsc: true);
     }
 
     private void InitializeComponent()
@@ -65,7 +70,7 @@ public partial class VisorLogsForm : Form
         var lblTitulo = new Label
         {
             Text = "Visor de Eventos y Diagnóstico del Sistema",
-            Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
+            Font = TemaVisual.FuenteTitulo,
             ForeColor = TemaVisual.TextoPrincipal,
             AutoSize = true,
             Location = new Point(0, 2)
@@ -173,8 +178,8 @@ public partial class VisorLogsForm : Form
         _txtDetalle.ReadOnly = true;
         _txtDetalle.ScrollBars = ScrollBars.Both;
         _txtDetalle.WordWrap = false;
-        _txtDetalle.Font = new Font("Consolas", 9.5f, FontStyle.Regular);
-        _txtDetalle.BackColor = Color.FromArgb(250, 252, 255);
+        _txtDetalle.Font = TemaVisual.FuenteMonoespaciada;
+        _txtDetalle.BackColor = TemaVisual.FondoHoverSuave;
         _txtDetalle.ForeColor = TemaVisual.TextoPrincipal;
         _txtDetalle.BorderStyle = BorderStyle.FixedSingle;
 
@@ -369,18 +374,18 @@ public partial class VisorLogsForm : Form
             if (string.Equals(nivel, "Error", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(nivel, "Fatal", StringComparison.OrdinalIgnoreCase))
             {
-                colorFondo = Color.FromArgb(254, 226, 226);
-                colorTexto = Color.FromArgb(220, 38, 38);
+                colorFondo = TemaVisual.TicketUrgenteBg;
+                colorTexto = TemaVisual.PeligroHover;
             }
             else if (string.Equals(nivel, "Advertencia", StringComparison.OrdinalIgnoreCase))
             {
-                colorFondo = Color.FromArgb(254, 243, 199);
-                colorTexto = Color.FromArgb(180, 83, 9);
+                colorFondo = TemaVisual.TicketEnProcesoBg;
+                colorTexto = TemaVisual.OfflineTexto;
             }
             else
             {
-                colorFondo = Color.FromArgb(239, 246, 255);
-                colorTexto = Color.FromArgb(29, 78, 216);
+                colorFondo = TemaVisual.PrimarioSuave;
+                colorTexto = TemaVisual.PrimarioHover;
             }
 
             var g = e.Graphics;
@@ -399,7 +404,7 @@ public partial class VisorLogsForm : Form
                 Alignment = StringAlignment.Center,
                 LineAlignment = StringAlignment.Center
             };
-            using var fontBadge = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            var fontBadge = TemaVisual.FuenteBadge;
             g.DrawString(nivel, fontBadge, brushTexto, rectPildora, sf);
 
             e.Handled = true;

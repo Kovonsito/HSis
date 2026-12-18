@@ -50,7 +50,7 @@ namespace HSis.UI.Controls
             var lblTitulo = new Label
             {
                 Text = string.IsNullOrWhiteSpace(notificacion.Tipo) ? "Nueva Notificación" : notificacion.Tipo,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Font = TemaVisual.FuenteBadge,
                 ForeColor = TemaVisual.TextoPrincipal,
                 Location = new Point(54, 12),
                 Size = new Size(230, 18),
@@ -61,7 +61,7 @@ namespace HSis.UI.Controls
             var lblMensaje = new Label
             {
                 Text = notificacion.Mensaje,
-                Font = new Font("Segoe UI", 8.25F, FontStyle.Regular),
+                Font = TemaVisual.FuentePequena,
                 ForeColor = TemaVisual.TextoMedio,
                 Location = new Point(54, 32),
                 Size = new Size(230, 30),
@@ -73,7 +73,7 @@ namespace HSis.UI.Controls
             var btnCerrar = new Label
             {
                 Text = "✕",
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Font = TemaVisual.FuenteBadge,
                 ForeColor = TemaVisual.TextoMuted,
                 Location = new Point(290, 8),
                 Size = new Size(22, 22),
@@ -111,7 +111,7 @@ namespace HSis.UI.Controls
 
                 var rect = new Rectangle(0, 0, Width - 1, Height - 1);
                 using var path = TemaVisual.CrearRectanguloRedondeado(rect, 8);
-                using var penBorder = new Pen(Color.FromArgb(191, 219, 254), 1.5f);
+                using var penBorder = new Pen(TemaVisual.PrimarioBorde, 1.5f);
                 g.DrawPath(penBorder, path);
 
                 // Barra de color lateral

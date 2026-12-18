@@ -108,7 +108,7 @@ public sealed class OutboxSyncWorker : IDisposable
 
         try
         {
-            var pendientes = await _localDataStore.ObtenerOperacionesPendientesAsync().ConfigureAwait(false);
+            var pendientes = await _localDataStore.ObtenerOperacionesPendientesAsync(cancellationToken).ConfigureAwait(false);
             if (pendientes.Count == 0)
             {
                 return 0;
@@ -167,7 +167,7 @@ public sealed class OutboxSyncWorker : IDisposable
             if (response.IsSuccessStatusCode)
             {
                 var idReal = await IntentarActualizarCacheTicketCreadoAsync(op, response, cancellationToken).ConfigureAwait(false);
-                await _localDataStore.MarcarOperacionSincronizadaAsync(op.IdOperacion, idReal).ConfigureAwait(false);
+                await _localDataStore.MarcarOperacionSincronizadaAsync(op.IdOperacion, idReal, cancellationToken).ConfigureAwait(false);
                 _logger.LogInformation("Operación {IdOperacion} ({Tipo}) sincronizada con éxito.", op.IdOperacion, op.TipoOperacion);
                 return ResultadoSincronizacionOperacion.Sincronizada;
             }
@@ -176,7 +176,7 @@ public sealed class OutboxSyncWorker : IDisposable
             {
                 var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 _logger.LogWarning("Operación {IdOperacion} rechazada por servidor ({StatusCode}): {Error}", op.IdOperacion, response.StatusCode, errorBody);
-                await _localDataStore.MarcarOperacionFallidaAsync(op.IdOperacion, $"Error {(int)response.StatusCode}: {errorBody}").ConfigureAwait(false);
+                await _localDataStore.MarcarOperacionFallidaAsync(op.IdOperacion, $"Error {(int)response.StatusCode}: {errorBody}", cancellationToken).ConfigureAwait(false);
                 return ResultadoSincronizacionOperacion.FallidaDefinitiva;
             }
 
@@ -195,7 +195,7 @@ public sealed class OutboxSyncWorker : IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error inesperado al procesar operación {IdOperacion}", op.IdOperacion);
-            await _localDataStore.MarcarOperacionFallidaAsync(op.IdOperacion, ex.Message).ConfigureAwait(false);
+            await _localDataStore.MarcarOperacionFallidaAsync(op.IdOperacion, ex.Message, cancellationToken).ConfigureAwait(false);
             return ResultadoSincronizacionOperacion.FallidaDefinitiva;
         }
     }
@@ -218,7 +218,7 @@ public sealed class OutboxSyncWorker : IDisposable
                 return null;
             }
 
-            await _localDataStore.GuardarTicketIndividualCacheAsync(creado, esOffline: false).ConfigureAwait(false);
+            await _localDataStore.GuardarTicketIndividualCacheAsync(creado, esOffline: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             return creado.IdTicket;
         }
         catch (JsonException ex)

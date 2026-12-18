@@ -427,7 +427,7 @@ namespace HSis.UI.Controls
                 var lblVacio = new Label
                 {
                     Text = "No tienes notificaciones",
-                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                    Font = TemaVisual.FuenteSubtitulo,
                     ForeColor = TemaVisual.TextoMedio,
                     TextAlign = ContentAlignment.MiddleCenter,
                     Location = new Point(10, 104),
@@ -437,7 +437,7 @@ namespace HSis.UI.Controls
                 var lblSubVacio = new Label
                 {
                     Text = "Te avisaremos cuando ocurran actualizaciones.",
-                    Font = new Font("Segoe UI", 8.5F, FontStyle.Regular),
+                    Font = TemaVisual.FuentePequena,
                     ForeColor = TemaVisual.TextoMuted,
                     TextAlign = ContentAlignment.MiddleCenter,
                     Location = new Point(10, 130),
@@ -509,13 +509,13 @@ namespace HSis.UI.Controls
                 using var path = TemaVisual.CrearRectanguloRedondeado(rect, 8);
 
                 Color bg = isHovered
-                    ? Color.FromArgb(241, 245, 249)
-                    : (notif.Leido ? Color.White : Color.FromArgb(248, 250, 252));
+                    ? TemaVisual.FondoTenue
+                    : (notif.Leido ? TemaVisual.FondoTarjeta : TemaVisual.FondoApp);
 
                 using var brushBg = new SolidBrush(bg);
                 g.FillPath(brushBg, path);
 
-                using var penBorder = new Pen(notif.Leido ? Color.FromArgb(226, 232, 240) : Color.FromArgb(191, 219, 254), 1f);
+                using var penBorder = new Pen(notif.Leido ? TemaVisual.BordeSutil : TemaVisual.PrimarioBorde, 1f);
                 g.DrawPath(penBorder, path);
 
                 var iconCircle = new Rectangle(12, 14, 32, 32);
@@ -548,8 +548,8 @@ namespace HSis.UI.Controls
             var lblMsg = new Label
             {
                 Text = notif.Mensaje,
-                Font = new Font("Segoe UI", 9F, notif.Leido ? FontStyle.Regular : FontStyle.Bold),
-                ForeColor = notif.Leido ? Color.FromArgb(71, 85, 105) : Color.FromArgb(15, 23, 42),
+                Font = notif.Leido ? TemaVisual.FuentePequena : TemaVisual.FuenteBadge,
+                ForeColor = notif.Leido ? TemaVisual.TextoMedio : TemaVisual.TextoPrincipal,
                 Location = new Point(56, 10),
                 Size = new Size(itemW - 82, 40),
                 AutoEllipsis = true,
@@ -560,8 +560,8 @@ namespace HSis.UI.Controls
             var lblFecha = new Label
             {
                 Text = notif.Fecha.ToString("dd/MM/yyyy HH:mm"),
-                Font = new Font("Segoe UI", 7.8F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(148, 163, 184),
+                Font = TemaVisual.FuentePequena,
+                ForeColor = TemaVisual.TextoMuted,
                 Location = new Point(56, 56),
                 Size = new Size(itemW - 82, 18),
                 BackColor = Color.Transparent,

@@ -29,6 +29,7 @@ namespace HSis.Logic.Services
         private readonly IServerNotificationDispatcher? notificationDispatcher = notificationDispatcher;
         private readonly ILogger<TicketService>? logger = logger;
         private readonly NotificacionTicketCoordinator? notificationTicketCoordinator = notificationTicketCoordinator;
+        private readonly TicketAnaliticaService _analitica = new(dbContextFactory, mapper);
 
         private static DateTime ObtenerLimiteSLA()
         {
@@ -345,116 +346,8 @@ namespace HSis.Logic.Services
         }
 
         // Obtener DTO de KPIs y Analítica de Reportes - Async
-        public async Task<ReporteKpisDto> ObtenerReporteKpisAsync(DateTime inicio, DateTime fin, CancellationToken cancellationToken = default)
-        {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-
-            // Forzamos fin a las 23:59:59 del día seleccionado para incluir todos sus registros
-            var finDelDia = fin.Date.AddDays(1).AddTicks(-1);
-            var inicioDelDia = inicio.Date;
-
-            var tickets = await db.Tickets
-                .AsNoTracking()
-                .Include(t => t.Usuario)
-                    .ThenInclude(u => u.Departamento)
-                .Include(t => t.Tecnico)
-                .Where(t => t.FechaAlta >= inicioDelDia && t.FechaAlta <= finDelDia)
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var totalCreados = tickets.Count;
-            var totalResueltos = tickets.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
-            var tasaCierre = totalCreados > 0 ? (double)totalResueltos / totalCreados * 100 : 0;
-
-            var attendedTickets = tickets.Where(t => t.FechaAtencion.HasValue && t.FechaAlta.HasValue).ToList();
-            double tiempoPromedio = attendedTickets.Count > 0
-                ? attendedTickets.Average(t => (t.FechaAtencion!.Value - t.FechaAlta!.Value).TotalHours)
-                : 0;
-
-            // Productividad Técnica
-            var productividad = tickets
-                .GroupBy(t => t.IdTecnico)
-                .Select(g =>
-                {
-                    var tecnicoNombre = g.First().Tecnico?.Nombre ?? "Sin Asignar";
-                    var asignados = g.Count();
-                    var resueltos = g.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
-                    return new PersonalProductividadDto
-                    {
-                        Tecnico = tecnicoNombre,
-                        TicketsAsignados = asignados,
-                        TicketsResueltos = resueltos,
-                        TasaCierre = asignados > 0 ? (double)resueltos / asignados * 100 : 0
-                    };
-                })
-                .OrderByDescending(p => p.TicketsResueltos)
-                .ToList();
-
-            // Demanda por Usuario (Top 10)
-            var demandaUsuarios = tickets
-                .GroupBy(t => t.IdUsuario)
-                .Select(g =>
-                {
-                    var usuarioNombre = g.First().Usuario?.Nombre ?? "Desconocido";
-                    var creados = g.Count();
-                    var resueltos = g.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
-                    return new UsuarioDemandaDto
-                    {
-                        Usuario = usuarioNombre,
-                        TicketsCreados = creados,
-                        TicketsResueltos = resueltos,
-                        TicketsPendientes = creados - resueltos
-                    };
-                })
-                .OrderByDescending(d => d.TicketsCreados)
-                .Take(10)
-                .ToList();
-
-            // Demanda por Departamento
-            var demandaDepartamentos = tickets
-                .GroupBy(t => t.Usuario?.Departamento?.Nombre ?? "Sin Departamento")
-                .Select(g =>
-                {
-                    var dptoNombre = g.Key;
-                    var total = g.Count();
-                    var altaPrioridad = g.Count(t => t.Prioridad == "Alta" || t.Prioridad == "Urgente");
-                    return new DepartamentoMetricaDto
-                    {
-                        Departamento = dptoNombre,
-                        TotalTickets = total,
-                        AltaPrioridad = altaPrioridad,
-                        PorcentajeDelTotal = totalCreados > 0 ? (double)total / totalCreados * 100 : 0
-                    };
-                })
-                .OrderByDescending(d => d.TotalTickets)
-                .ToList();
-
-            // Análisis Temporal
-            var totalDias = (finDelDia - inicioDelDia).TotalDays;
-            var groupedTemporal = totalDias <= 31
-                ? tickets.Where(t => t.FechaAlta.HasValue).GroupBy(t => t.FechaAlta!.Value.ToString("dd/MM/yyyy"))
-                : tickets.Where(t => t.FechaAlta.HasValue).GroupBy(t => t.FechaAlta!.Value.ToString("yyyy-MM (MMMM)"));
-
-            var analisisTemporal = groupedTemporal
-                .Select(g => new AnalisisTemporalDto
-                {
-                    Periodo = g.Key,
-                    Cantidad = g.Count()
-                })
-                .OrderBy(a => a.Periodo)
-                .ToList();
-
-            return new ReporteKpisDto
-            {
-                TotalCreados = totalCreados,
-                TotalResueltos = totalResueltos,
-                TasaCierre = Math.Round(tasaCierre, 2),
-                TiempoPromedioAtencionHoras = Math.Round(tiempoPromedio, 2),
-                ProductividadTecnica = productividad,
-                DemandaUsuarios = demandaUsuarios,
-                DemandaDepartamentos = demandaDepartamentos,
-                AnalisisTemporal = analisisTemporal
-            };
-        }
+        public Task<ReporteKpisDto> ObtenerReporteKpisAsync(DateTime inicio, DateTime fin, CancellationToken cancellationToken = default)
+            => _analitica.ObtenerReporteKpisAsync(inicio, fin, cancellationToken);
 
         // Registrar calificación del cliente para un ticket
         public async Task<bool> RegistrarCalificacionAsync(
@@ -532,230 +425,25 @@ namespace HSis.Logic.Services
         }
 
         // Obtener promedio de calificación de un técnico
-        public async Task<double> ObtenerPromedioCalificacionTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
-        {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            var calificaciones = await db.Tickets
-                .AsNoTracking()
-                .Where(t => t.IdTecnico == idTecnico && t.Calificacion.HasValue)
-                .Select(t => t.Calificacion!.Value)
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            if (calificaciones.Count == 0) return 0.0;
-            return calificaciones.Average();
-        }
+        public Task<double> ObtenerPromedioCalificacionTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
+            => _analitica.ObtenerPromedioCalificacionTecnicoAsync(idTecnico, cancellationToken);
 
         // Obtener la lista de calificaciones y comentarios recibidos por un técnico
-        public async Task<IReadOnlyList<TicketDto>> ObtenerFeedbackTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
-        {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            return mapper.Map<List<TicketDto>>(await db.Tickets
-                .AsNoTracking()
-                .Where(t => t.IdTecnico == idTecnico && t.Calificacion.HasValue)
-                .Include(t => t.Usuario)
-                .OrderByDescending(t => t.FechaEvaluacion)
-                .ToListAsync(cancellationToken).ConfigureAwait(false));
-        }
+        public Task<IReadOnlyList<TicketDto>> ObtenerFeedbackTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
+            => _analitica.ObtenerFeedbackTecnicoAsync(idTecnico, cancellationToken);
 
         // Obtener resumen consolidado de métricas para el Dashboard
-        public async Task<DashboardResumenDto> ObtenerResumenDashboardAsync(
+        public Task<DashboardResumenDto> ObtenerResumenDashboardAsync(
             int? idTecnico = null,
             DateTime? fechaInicio = null,
             DateTime? fechaFin = null,
             CancellationToken cancellationToken = default)
-        {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            var query = db.Tickets.AsNoTracking();
-            if (idTecnico.HasValue && idTecnico.Value > 0)
-            {
-                query = query.Where(t => t.IdTecnico == idTecnico.Value);
-            }
+            => _analitica.ObtenerResumenDashboardAsync(idTecnico, fechaInicio, fechaFin, cancellationToken);
 
-            var datos = await query
-                .Select(t => new
-                {
-                    t.Estatus,
-                    t.IdTecnico,
-                    t.FechaAlta,
-                    t.Calificacion
-                })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
+        public Task<IndicadoresTecnicoDto> ObtenerIndicadoresTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
+            => _analitica.ObtenerIndicadoresTecnicoAsync(idTecnico, cancellationToken);
 
-            var fechaLimiteSla = ObtenerLimiteSLA();
-
-            int nuevos = 0;
-            int urgentes = 0;
-            int enProceso = 0;
-            int reabiertos = 0;
-            int cerrados = 0;
-            int sumaCalificaciones = 0;
-            int countCalificaciones = 0;
-            DateTime? fechaPrimerTicket = null;
-
-            foreach (var t in datos)
-            {
-                if (t.FechaAlta.HasValue)
-                {
-                    if (fechaPrimerTicket == null || t.FechaAlta.Value < fechaPrimerTicket.Value)
-                    {
-                        fechaPrimerTicket = t.FechaAlta.Value;
-                    }
-                }
-
-                // 1. KPIs Operativos en tiempo real (activos/vivos)
-                if (t.Estatus == ConstantesEstatus.ABIERTO)
-                {
-                    if (t.FechaAlta.HasValue)
-                    {
-                        if (t.FechaAlta.Value >= fechaLimiteSla)
-                        {
-                            if (t.IdTecnico == null) nuevos++;
-                        }
-                        else
-                        {
-                            urgentes++;
-                        }
-                    }
-                }
-                else if (t.Estatus == ConstantesEstatus.EN_PROCESO)
-                {
-                    enProceso++;
-                }
-                else if (t.Estatus == ConstantesEstatus.REABIERTO)
-                {
-                    reabiertos++;
-                }
-
-                // 2. KPIs Acumulativos que respetan el período seleccionado si se especifica
-                bool dentroDeRango = true;
-                if (fechaInicio.HasValue && (!t.FechaAlta.HasValue || t.FechaAlta.Value < fechaInicio.Value))
-                {
-                    dentroDeRango = false;
-                }
-                if (fechaFin.HasValue && (!t.FechaAlta.HasValue || t.FechaAlta.Value > fechaFin.Value))
-                {
-                    dentroDeRango = false;
-                }
-
-                if (dentroDeRango)
-                {
-                    if (t.Estatus == ConstantesEstatus.CERRADO)
-                    {
-                        cerrados++;
-                    }
-
-                    if (t.Calificacion.HasValue)
-                    {
-                        sumaCalificaciones += t.Calificacion.Value;
-                        countCalificaciones++;
-                    }
-                }
-            }
-
-            double promedioCalificacion = countCalificaciones > 0
-                ? Math.Round((double)sumaCalificaciones / countCalificaciones, 1)
-                : 0.0;
-            var pendientes = nuevos + urgentes + enProceso + reabiertos;
-
-            return new DashboardResumenDto
-            {
-                TotalNuevos = nuevos,
-                TotalUrgentes = urgentes,
-                TotalEnProceso = enProceso,
-                TotalCerrados = cerrados,
-                TotalReabiertos = reabiertos,
-                TotalPendientes = pendientes,
-                PromedioCalificacion = promedioCalificacion,
-                FechaPrimerTicket = fechaPrimerTicket
-            };
-        }
-
-        public async Task<IndicadoresTecnicoDto> ObtenerIndicadoresTecnicoAsync(int idTecnico, CancellationToken cancellationToken = default)
-        {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            var datos = await db.Tickets
-                .AsNoTracking()
-                .Where(t => t.IdTecnico == idTecnico || (t.Estatus == ConstantesEstatus.ABIERTO && t.IdTecnico == null))
-                .Select(t => new
-                {
-                    t.IdTecnico,
-                    t.Estatus,
-                    t.Calificacion,
-                    t.FechaAlta
-                })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            int asignados = 0;
-            int disponibles = 0;
-            int cerrados = 0;
-            int urgentes = 0;
-            int sumaCalificaciones = 0;
-            int countCalificaciones = 0;
-            DateTime? fechaPrimerTicket = null;
-            DateTime fechaLimiteSla = ObtenerLimiteSLA();
-
-            foreach (var t in datos)
-            {
-                if (t.FechaAlta.HasValue)
-                {
-                    if (fechaPrimerTicket == null || t.FechaAlta.Value < fechaPrimerTicket.Value)
-                    {
-                        fechaPrimerTicket = t.FechaAlta.Value;
-                    }
-                }
-
-                if (t.IdTecnico == idTecnico)
-                {
-                    if (t.Estatus == ConstantesEstatus.CERRADO)
-                    {
-                        cerrados++;
-                    }
-                    else
-                    {
-                        asignados++;
-                    }
-
-                    if (t.Calificacion.HasValue)
-                    {
-                        sumaCalificaciones += t.Calificacion.Value;
-                        countCalificaciones++;
-                    }
-                }
-                else if (t.Estatus == ConstantesEstatus.ABIERTO && t.IdTecnico == null)
-                {
-                    disponibles++;
-                }
-
-                // SLA Vencido (>48h sin atención inicial: estatus Abierto tanto en cola como asignado al técnico)
-                if (t.Estatus == ConstantesEstatus.ABIERTO && t.FechaAlta.HasValue && t.FechaAlta.Value < fechaLimiteSla)
-                {
-                    urgentes++;
-                }
-            }
-
-            double promedio = countCalificaciones > 0
-                ? Math.Round((double)sumaCalificaciones / countCalificaciones, 1)
-                : 0.0;
-
-            return new IndicadoresTecnicoDto(asignados, disponibles, cerrados, promedio, fechaPrimerTicket, urgentes);
-        }
-
-        public async Task<ResumenClienteDto> ObtenerResumenClienteAsync(int idUsuario, CancellationToken cancellationToken = default)
-        {
-            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            var tickets = await db.Tickets
-                .AsNoTracking()
-                .Where(t => t.IdUsuario == idUsuario)
-                .Include(t => t.Usuario)
-                .OrderByDescending(t => t.FechaAlta)
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var ticketsDto = mapper.Map<List<TicketDto>>(tickets);
-            int activos = ticketsDto.Count(t => t.Estatus != ConstantesEstatus.CERRADO);
-            int cerrados = ticketsDto.Count(t => t.Estatus == ConstantesEstatus.CERRADO);
-            DateTime? fechaPrimerTicket = tickets.Where(t => t.FechaAlta.HasValue).Min(t => (DateTime?)t.FechaAlta);
-
-            return new ResumenClienteDto(activos, cerrados, ticketsDto, fechaPrimerTicket);
-        }
+        public Task<ResumenClienteDto> ObtenerResumenClienteAsync(int idUsuario, CancellationToken cancellationToken = default)
+            => _analitica.ObtenerResumenClienteAsync(idUsuario, cancellationToken);
     }
 }

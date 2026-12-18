@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using HSis.Contracts.Services;
 using HSis.UI.Coordinators;
 using HSis.UI.Factories;
+using HSis.UI.Helpers;
 
 namespace HSis.UI.Forms.Dashboards
 {
@@ -37,6 +38,7 @@ namespace HSis.UI.Forms.Dashboards
                 notificacionesApiClient,
                 eventBus
             );
+            AtajosTecladoHelper.Configurar(this, onNuevo: () => btnNuevoReporte.PerformClick());
         }
 
         private async void frmDashboardCliente_Load(object? sender, EventArgs e)

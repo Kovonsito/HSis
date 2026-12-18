@@ -29,6 +29,7 @@ public sealed class InformacionSesionForm : Form
         MinimumSize = new Size(480, 360);
         BackColor = TemaVisual.FondoApp;
         Font = TemaVisual.FuenteNormal;
+        AtajosTecladoHelper.Configurar(this, cerrarConEsc: true);
 
         var pnlPrincipal = new Panel
         {
@@ -78,7 +79,7 @@ public sealed class InformacionSesionForm : Form
         {
             AutoSize = false,
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+            Font = TemaVisual.FuenteSubtitulo,
             ForeColor = TemaVisual.TextoPrincipal,
             Text = usuario,
             TextAlign = ContentAlignment.MiddleLeft

@@ -22,6 +22,9 @@ namespace HSis.UI.Forms.Tickets
             _ticketService = ticketService;
 
             InicializarLayoutDetalleCliente();
+
+            CancelButton = btnCerrar;
+            AtajosTecladoHelper.Configurar(this, cerrarConEsc: true);
         }
 
         public void MostrarTicket(TicketDto ticket)
@@ -191,7 +194,7 @@ namespace HSis.UI.Forms.Tickets
                 if (i < score)
                 {
                     stars[i].Text = "★";
-                    stars[i].ForeColor = Color.FromArgb(241, 196, 15);
+                    stars[i].ForeColor = TemaVisual.EstrellaActiva;
                 }
                 else
                 {

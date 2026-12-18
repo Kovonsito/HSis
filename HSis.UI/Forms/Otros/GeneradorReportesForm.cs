@@ -21,6 +21,7 @@ namespace HSis.UI.Forms.Otros
             InitializeComponent();
             _ticketService = ticketService;
             _reportExportService = reportExportService;
+            AtajosTecladoHelper.Configurar(this, cerrarConEsc: true);
         }
 
         #region Form Events
